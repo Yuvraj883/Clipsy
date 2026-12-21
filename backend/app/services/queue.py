@@ -4,13 +4,12 @@ import json
 import logging
 import secrets
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.config import get_config
-from app.models import AppSetting, Clip, Job, SourceVideo, Style, Transcript, Upload
+from app.models import Clip, Job, SourceVideo, Style, Transcript, Upload
 from app.schemas import iso, safe_json
 from app.services.ai import resolve_ranking_model
 from app.services.billing import charge_source_minutes, refund_usage, reserve_reel
@@ -20,7 +19,7 @@ from app.services.settings import get_merged_settings, get_server_settings
 from app.services.storage import disk_free_bytes, local_root, put_file, resolve_local_file
 from app.services.styles import parse_profile
 from app.services.subtitles import generate_ass
-from app.services.whisper import transcribe_wav
+from app.services.whisper import transcribe_wav, whisper_provider
 from app.services.youtube import upload_video_to_youtube
 from app.services.ytdlp import download_url, probe_url
 
@@ -170,12 +169,14 @@ def _handle_process_video(db: Session, job: Job) -> None:
     if wav_path.exists():
         wav_path.unlink(missing_ok=True)
 
+    tx_engine = "groq-whisper" if whisper_provider() == "groq" else "whisper.cpp"
     existing_tx = db.query(Transcript).filter(Transcript.sourceVideoId == video.id).first()
     if existing_tx:
         existing_tx.segmentsJson = json.dumps(segments)
         existing_tx.text = full_text
+        existing_tx.engine = tx_engine
     else:
-        db.add(Transcript(sourceVideoId=video.id, segmentsJson=json.dumps(segments), text=full_text))
+        db.add(Transcript(sourceVideoId=video.id, segmentsJson=json.dumps(segments), text=full_text, engine=tx_engine))
     db.commit()
 
     _set_progress(db, job, 78, "Ranking highlight moments...")
