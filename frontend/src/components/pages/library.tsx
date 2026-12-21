@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { apiUrl } from "@/lib/api-client"
-import { ApiError, api, formatClock } from "@/components/format"
+import { ApiError, api, formatClock, redirectToLogin } from "@/components/format"
 import { UpgradePanel } from "@/components/upgrade-panel"
 import { formatStudioDescription } from "@/lib/youtube/studio"
 import { Badge } from "@/components/ui/badge"
@@ -198,6 +198,10 @@ export function LibraryPage() {
       const body = (await response.json().catch(() => ({}))) as { error?: string; created?: boolean }
       if (response.status === 409 && /confirm/i.test(body.error || "")) {
         setConfirmUploadClipId(clip.id)
+        return
+      }
+      if (response.status === 401) {
+        redirectToLogin()
         return
       }
       if (!response.ok) throw new Error(body.error || "Upload failed")

@@ -1,6 +1,6 @@
 import { put as putBlobClient } from "@vercel/blob/client"
 
-import { ApiError, api } from "@/components/format"
+import { ApiError, api, redirectToLogin } from "@/components/format"
 import { apiUrl } from "@/lib/api-client"
 
 /**
@@ -108,6 +108,7 @@ export async function uploadSourceVideo(
       } catch {
         // Fall through to the status check.
       }
+      if (request.status === 401) redirectToLogin()
       if (request.status >= 200 && request.status < 300 && body.videoId && body.jobId) resolve({ videoId: body.videoId, jobId: body.jobId })
       else reject(new ApiError(request.status, body.error || `Upload failed (${request.status})`))
     }

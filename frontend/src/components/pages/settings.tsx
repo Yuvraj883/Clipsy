@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 
 type Settings = Record<string, string | number | boolean | null>
-type AiInfo = { provider: "claude" | "nvidia" | "ollama"; model: string; configured: boolean }
+type AiInfo = { provider: "groq" | "claude" | "nvidia" | "ollama"; model: string; configured: boolean }
 
 export function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -208,7 +208,7 @@ export function SettingsPage() {
       <Card>
         <CardHeader className="border-b border-border pb-3">
           <CardTitle>YouTube OAuth</CardTitle>
-          <CardDescription>Client secret is encrypted at rest. Env values win when they are set. Cleepsy never asks for your Google password.</CardDescription>
+          <CardDescription>Client secret is encrypted at rest. Env values win when they are set. Clipsy never asks for your Google password.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           <Field label="Client ID" value={String(settings.googleClientId)} onChange={(value) => set("googleClientId", value)} />
@@ -254,7 +254,7 @@ export function SettingsPage() {
           <DialogHeader>
             <DialogTitle>Allow unattended public uploads?</DialogTitle>
             <DialogDescription>
-              After the first public upload is confirmed by hand, Cleepsy may publish later clips as public without asking again. YouTube can still force them private if the Google app is unverified.
+              After the first public upload is confirmed by hand, Clipsy may publish later clips as public without asking again. YouTube can still force them private if the Google app is unverified.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -109,24 +109,30 @@ function Avatar({ user, size = 32 }: { user: ShellUser; size?: number }) {
 }
 
 function useSessionUser(pathname: string) {
-  const [user, setUser] = useState<ShellUser | null>(null)
+  const [state, setState] = useState<{ user: ShellUser | null; loaded: boolean }>({ user: null, loaded: false })
   useEffect(() => {
+    if (pathname === "/welcome" || pathname === "/login" || MARKETING_PATHS.has(pathname)) return
     let alive = true
     fetch(apiUrl("/api/auth/session"), { credentials: "include" })
-      .then((response) => (response.ok ? response.json() : { user: null }))
-      .then((body: { user?: ShellUser | null }) => alive && setUser(body.user ?? null))
-      .catch(() => {})
+      .then((response) => (response.ok ? response.json() : { user: null, authenticated: false }))
+      .then((body: { user?: ShellUser | null; authenticated?: boolean }) => {
+        if (!alive) return
+        setState({ user: body.authenticated && body.user ? body.user : null, loaded: true })
+      })
+      .catch(() => {
+        if (alive) setState({ user: null, loaded: true })
+      })
     return () => {
       alive = false
     }
   }, [pathname])
-  return user
+  return state
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const user = useSessionUser(pathname)
+  const { user, loaded } = useSessionUser(pathname)
   async function logout() {
     await fetch(apiUrl("/api/auth/logout"), { method: "POST", credentials: "include" }).catch(() => {})
     router.push("/login")
@@ -146,7 +152,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
           <Link href="/" className="group flex items-center gap-2.5 outline-none">
             <Image src="/logo.png" alt="" width={28} height={28} unoptimized priority className="size-7 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3" />
-            <span className="font-display text-[17px] font-semibold tracking-[-0.03em]">Cleepsy</span>
+            <span className="font-display text-[17px] font-semibold tracking-[-0.03em]">Clipsy</span>
           </Link>
           <ThemeToggle />
         </div>
@@ -157,7 +163,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             className={`group flex h-9.5 items-center justify-center gap-2 border font-mono text-[11px] font-semibold tracking-[0.06em] uppercase outline-none transition-all duration-150 focus-visible:ring-1 focus-visible:ring-ring ${
               creating
                 ? "border-foreground bg-foreground text-background"
-                : "border-foreground/15 bg-primary bg-logo-gradient text-primary-foreground hover:-translate-y-px hover:border-foreground/40 hover:shadow-[0_4px_14px_-2px_rgba(166,248,5,0.45)] active:translate-y-0 active:shadow-none"
+                : "border-foreground/15 bg-primary bg-logo-gradient text-primary-foreground hover:-translate-y-px hover:border-foreground/40 hover:shadow-[0_6px_18px_-3px_rgba(20,184,166,0.45)] active:translate-y-0 active:shadow-none"
             }`}
           >
             <Plus className="size-3.5 transition-transform duration-200 group-hover:rotate-90" />
@@ -199,30 +205,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-auto border-t border-sidebar-border p-3">
-          <div className="flex items-center gap-2.5">
-            {user ? <Avatar user={user} size={32} /> : <Skeleton className="size-8 shrink-0" />}
-            <div className="min-w-0 flex-1">
-              {user ? (
-                <>
-                  <p className="flex items-center gap-1.5 text-[13px] leading-tight font-medium" title={user.name || user.email}>
-                    <span className="truncate">{user.name || user.email.split("@")[0]}</span>
-                    {user.role === "admin" ? (
-                      <span className="shrink-0 border border-border px-1 font-mono text-[9.5px] font-normal text-muted-foreground uppercase">Admin</span>
-                    ) : null}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground" title={user.email}>
-                    {user.email}
-                  </p>
-                </>
-              ) : (
-                <div className="space-y-1.5">
-                  <Skeleton className="h-3 w-24" />
-                  <Skeleton className="h-2.5 w-32" />
-                </div>
-              )}
-            </div>
-            {user ? <UsageMenu /> : null}
-            {user ? (
+          {user ? (
+            <div className="flex items-center gap-2.5">
+              <Avatar user={user} size={32} />
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 text-[13px] leading-tight font-medium" title={user.name || user.email}>
+                  <span className="truncate">{user.name || user.email.split("@")[0]}</span>
+                  {user.role === "admin" ? (
+                    <span className="shrink-0 border border-border px-1 font-mono text-[9.5px] font-normal text-muted-foreground uppercase">Admin</span>
+                  ) : null}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground" title={user.email}>
+                  {user.email}
+                </p>
+              </div>
+              <UsageMenu />
               <button
                 type="button"
                 onClick={logout}
@@ -232,8 +229,34 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <LogOut className="size-3.5" />
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : loaded ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-semibold tracking-[0.1em] text-brand-ink uppercase">Guest preview</span>
+                <Link href="/welcome" className="font-mono text-[10px] text-muted-foreground hover:text-foreground">
+                  About
+                </Link>
+              </div>
+              <p className="text-[11.5px] leading-snug text-muted-foreground">
+                Explore freely. Sign in to clip, run AI, or publish.
+              </p>
+              <Link
+                href={pathname && pathname !== "/" ? `/login?next=${encodeURIComponent(pathname)}` : "/login"}
+                className="flex h-8.5 items-center justify-center border border-foreground/15 bg-primary bg-logo-gradient font-mono text-[11px] font-semibold tracking-[0.06em] text-primary-foreground uppercase transition-all hover:opacity-95"
+              >
+                Sign in
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="size-8 shrink-0" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-2.5 w-32" />
+              </div>
+            </div>
+          )}
           <nav aria-label="Legal" className="mt-3 flex flex-wrap gap-x-2.5 gap-y-1 border-t border-sidebar-border/70 pt-2.5 font-mono text-[10px] text-muted-foreground/80">
             <Link href="/terms" className="hover:text-foreground">Terms</Link>
             <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
@@ -245,7 +268,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-sidebar-border bg-sidebar/95 px-4 backdrop-saturate-150 md:hidden">
         <Link href="/" className="flex items-center gap-2">
           <Image src="/logo.png" alt="" width={26} height={26} unoptimized priority className="size-[26px]" />
-          <span className="font-display text-[17px] font-semibold tracking-[-0.03em]">Cleepsy</span>
+          <span className="font-display text-[17px] font-semibold tracking-[-0.03em]">Clipsy</span>
         </Link>
         <div className="flex items-center gap-1">
           <ThemeToggle />

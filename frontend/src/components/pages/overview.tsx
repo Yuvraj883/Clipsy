@@ -30,7 +30,8 @@ type Overview = {
   activeJobs: { id: string; type: string; status: string; progress: number; message: string }[]
   recentClips: RecentClip[]
   youtube: { connected: boolean; channelTitle: string }
-  ai?: { provider: "claude" | "nvidia" | "ollama"; model: string; configured: boolean }
+  guest?: boolean
+  ai?: { provider: "groq" | "claude" | "nvidia" | "ollama"; model: string; configured: boolean }
   tools: Tools | null
   worker: {
     mode: "inline" | "external" | "sandbox"
@@ -77,7 +78,7 @@ function summary(data: Overview) {
   if (running) return `${jobLabels[running.type] ?? "Working"} · ${running.progress}%`
   const review = data.counts.pendingApprovals
   if (review > 0) return `${review} ${review === 1 ? "clip is" : "clips are"} ready for your review.`
-  if (data.counts.sources === 0) return "Start with a video you own. Cleepsy does the cutting."
+  if (data.counts.sources === 0) return "Start with a video you own. Clipsy does the cutting."
   return "You're all caught up."
 }
 
@@ -97,7 +98,7 @@ function clipBadge(status: string) {
   }
 }
 
-/** A flat drawing of what Cleepsy does: a long video's waveform, three moments picked, three vertical clips. */
+/** A flat drawing of what Clipsy does: a long video's waveform, three moments picked, three vertical clips. */
 function HowItLooks() {
   const bars = Array.from({ length: 48 }, (_, index) => 22 + Math.round(Math.abs(Math.sin(index * 0.9) * 46 + Math.sin(index * 2.3) * 24)))
   const hot = (index: number) => (index >= 6 && index <= 10) || (index >= 22 && index <= 26) || (index >= 38 && index <= 42)
@@ -132,7 +133,7 @@ function HowItLooks() {
               style={{ animationDelay: `${index * 240}ms` }}
             />
             <div
-              className="relative aspect-[9/16] w-[88px] overflow-hidden border-2 border-foreground bg-[#12160f] transition-transform duration-300 group-hover:-translate-y-1"
+              className="relative aspect-[9/16] w-[88px] overflow-hidden border-2 border-foreground bg-[#0b1412] transition-transform duration-300 group-hover:-translate-y-1"
               style={{ animationDelay: `${index * 120}ms` }}
             >
               <Image src={clip.image} alt="" fill sizes="120px" unoptimized className="object-cover object-top" />
@@ -161,7 +162,7 @@ function HowItLooks() {
 function FirstRun({ onStarted }: { onStarted: () => void }) {
   const steps = [
     ["Paste a link", "Any long video you own: a stream, a VOD, a gameplay session."],
-    ["Get the best moments", "Cleepsy transcribes it and picks the strongest 20–60 second beats."],
+    ["Get the best moments", "Clipsy transcribes it and picks the strongest 20–60 second beats."],
     ["Review and post", "Each one is a captioned 1080×1920 Short. Nothing posts until you approve it."],
   ]
   return (
@@ -305,12 +306,17 @@ export function OverviewPage() {
 
   useEffect(() => {
     let stop = false
+    let timer: ReturnType<typeof setInterval> | undefined
     const load = () => {
       api<Overview>("/api/overview")
         .then((next) => {
           if (!stop) {
             setData(next)
             setError("")
+            if (next.guest && timer) {
+              clearInterval(timer)
+              timer = undefined
+            }
           }
         })
         .catch((reason: Error) => {
@@ -318,10 +324,10 @@ export function OverviewPage() {
         })
     }
     load()
-    const timer = setInterval(load, 2500)
+    timer = setInterval(load, 2500)
     return () => {
       stop = true
-      clearInterval(timer)
+      if (timer) clearInterval(timer)
     }
   }, [tick])
 
@@ -350,8 +356,9 @@ export function OverviewPage() {
   const review = data.counts.pendingApprovals
   const empty = data.counts.sources === 0 && data.activeJobs.length === 0
   const workerDown =
-    (data.worker.mode === "external" && !data.worker.online) ||
-    (data.worker.mode === "sandbox" && Boolean(data.worker.stale))
+    !data.guest &&
+    ((data.worker.mode === "external" && !data.worker.online) ||
+      (data.worker.mode === "sandbox" && Boolean(data.worker.stale)))
 
   return (
     <div className="animate-rise space-y-10">
@@ -370,6 +377,16 @@ export function OverviewPage() {
                 Review {review} {review === 1 ? "clip" : "clips"}
                 <ArrowRight />
               </Link>
+            ) : data.guest ? (
+              <div className="flex flex-wrap gap-2">
+                <Link href="/welcome" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  How it works
+                </Link>
+                <Link href="/login" className={buttonVariants({ size: "sm" })}>
+                  Sign in to clip
+                  <ArrowRight />
+                </Link>
+              </div>
             ) : null
           }
         />

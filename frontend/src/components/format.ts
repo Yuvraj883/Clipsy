@@ -19,6 +19,15 @@ export class ApiError extends Error {
 
 import { apiUrl } from "@/lib/api-client"
 
+export function redirectToLogin() {
+  if (typeof window === "undefined") return
+  const { pathname, search } = window.location
+  if (pathname === "/login") return
+  const next = `${pathname}${search}`
+  const target = next && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login"
+  window.location.replace(target)
+}
+
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(apiUrl(url), {
     credentials: "include",
@@ -33,8 +42,12 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const text = await response.text()
   const data = text ? JSON.parse(text) : {}
   if (!response.ok) {
+    if (response.status === 401) {
+      redirectToLogin()
+    }
     const detail = typeof data.detail === "string" ? data.detail : ""
-    throw new ApiError(response.status, data.error || detail || `Request failed (${response.status})`)
+    const message = response.status === 401 ? "Sign in required for this action." : data.error || detail || `Request failed (${response.status})`
+    throw new ApiError(response.status, message)
   }
   return data as T
 }

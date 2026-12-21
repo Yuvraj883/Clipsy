@@ -7,7 +7,7 @@ import { ArrowLeft, Film, ImageIcon, Loader2, ScanSearch, Trash2, Type, Upload }
 import { toast } from "sonner"
 
 import { apiUrl } from "@/lib/api-client"
-import { api } from "@/components/format"
+import { api, redirectToLogin } from "@/components/format"
 import { STYLE_STATUS } from "@/components/pages/styles"
 import { StylePreview } from "@/components/styles/preview"
 import type { AssetKind, StyleAssetView, StyleView } from "@/components/styles/types"
@@ -211,6 +211,10 @@ export function StyleEditorPage() {
           body: file,
         })
         const body = await response.json().catch(() => ({}))
+        if (response.status === 401) {
+          redirectToLogin()
+          return
+        }
         if (!response.ok) throw new Error(body.error || `Upload failed (${response.status})`)
         apply(body.style)
       }
@@ -648,7 +652,7 @@ export function StyleEditorPage() {
             </Field>
           </Panel>
 
-          <Panel title="Cutting" hint="How Cleepsy picks and frames moments from a long video.">
+          <Panel title="Cutting" hint="How Clipsy picks and frames moments from a long video.">
             <Field label="Framing">
               <Segmented
                 value={profile.layout}

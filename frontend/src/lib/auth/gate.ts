@@ -1,6 +1,6 @@
 import { hostnameOf, isHostAllowed, isLocalHostname, parseAllowedHosts } from "./hosts"
 import { MARKETING_PATHS } from "../site"
-import { SESSION_COOKIE, verifySession } from "./session"
+import { SESSION_COOKIE } from "./session"
 
 export type AuthEnv = {
   ALLOWED_HOSTS?: string
@@ -89,13 +89,11 @@ export function safeNextPath(value: string | null | undefined): string {
   return value
 }
 
-/** The proxy only checks the signature; route handlers load the user and confirm they still exist. */
-export function gate({ pathname, headers, cookie, env, now = Date.now() }: GateInput): GateResult {
+/** The frontend proxy enforces allowed hosts; FastAPI owns API authentication and authorization. */
+export function gate({ pathname, headers, env }: GateInput): GateResult {
   if (!isHostAllowed(hostnameOf(headers.get("host")), allowedHosts(env))) return { action: "forbidden-host" }
-  if (isPublicPath(pathname)) return { action: "allow" }
-  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 16) return { action: "misconfigured" }
-  if (verifySession(cookie, env.SESSION_SECRET, now)) return { action: "allow" }
-  return pathname.startsWith("/api/") ? { action: "unauthorized" } : { action: "login" }
+  void pathname
+  return { action: "allow" }
 }
 
 export function authEnv(): AuthEnv {
