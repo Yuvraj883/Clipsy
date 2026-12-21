@@ -10,7 +10,7 @@ from app.services.ai import list_ollama_models, server_ai_summary
 from app.services.ffmpeg import ffmpeg_bin, ffprobe_bin
 from app.services.storage import disk_free_bytes
 from app.services.whisper import resolve_whisper_paths, whisper_provider
-from app.services.ytdlp import ytdlp_bin
+from app.services.ytdlp import ytdlp_cmd
 
 
 def _check_cmd(cmd: list[str]) -> tuple[bool, str]:
@@ -26,7 +26,7 @@ def run_doctor(ollama_base_url: str = "", ollama_model: str = "", whisper_bin: s
     cfg = get_config()
     ff_ok, ff_ver = _check_cmd([ffmpeg_bin(), "-version"])
     fp_ok, fp_ver = _check_cmd([ffprobe_bin(), "-version"])
-    yt_ok, yt_ver = _check_cmd([ytdlp_bin(), "--version"])
+    yt_ok, yt_ver = _check_cmd([*ytdlp_cmd(), "--version"])
     if whisper_provider() == "groq":
         w_ok = bool(cfg.groq_api_key)
         w_detail = f"Groq Cloud ({cfg.groq_whisper_model})" if w_ok else "GROQ_API_KEY not set"

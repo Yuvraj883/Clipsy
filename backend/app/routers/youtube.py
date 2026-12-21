@@ -30,7 +30,7 @@ router = APIRouter(prefix="/api/youtube", tags=["youtube"])
 def youtube_auth(scope: str = "youtube", next: str = "/publishing", user: User = Depends(require_user), db: Session = Depends(get_db)):
     state = create_oauth_state(user.id, scope_mode=scope, next_path=next)
     try:
-        url = youtube_auth_url(db, state, include_drive=(scope == "drive"))
+        url = youtube_auth_url(db, state, include_drive=(scope == "drive"), drive_only=(scope == "drive"))
     except ValueError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     return {"url": url}
@@ -46,13 +46,17 @@ def youtube_callback(
     cfg = get_config()
     parsed = read_oauth_state(state or "")
     dest_path = str(parsed.get("next") or "/publishing") if parsed else "/publishing"
+    scope_mode = str(parsed.get("s") or "youtube") if parsed else "youtube"
     if error or not code or not parsed:
-        return RedirectResponse(url=f"{cfg.app_url}{dest_path}?youtube=error", status_code=307)
+        flag = "drive_error=Google%20Drive%20connection%20cancelled" if scope_mode == "drive" else "youtube=error"
+        return RedirectResponse(url=f"{cfg.app_url}{dest_path}?{flag}", status_code=307)
     try:
         exchange_youtube_code(db, str(parsed["u"]), code)
     except Exception:
-        return RedirectResponse(url=f"{cfg.app_url}{dest_path}?youtube=error", status_code=307)
-    return RedirectResponse(url=f"{cfg.app_url}{dest_path}?youtube=connected", status_code=307)
+        flag = "drive_error=Could%20not%20connect%20Google%20Drive" if scope_mode == "drive" else "youtube=error"
+        return RedirectResponse(url=f"{cfg.app_url}{dest_path}?{flag}", status_code=307)
+    ok_flag = "drive_connected=1" if scope_mode == "drive" else "youtube=connected"
+    return RedirectResponse(url=f"{cfg.app_url}{dest_path}?{ok_flag}", status_code=307)
 
 
 @router.get("/channel")

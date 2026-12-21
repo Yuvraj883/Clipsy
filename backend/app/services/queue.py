@@ -16,11 +16,11 @@ from app.services.billing import charge_source_minutes, refund_usage, reserve_re
 from app.services.ffmpeg import detect_scene_changes, extract_audio_wav, probe_video, render_vertical_clip
 from app.services.highlights import detect_highlights
 from app.services.settings import get_merged_settings, get_server_settings
-from app.services.storage import disk_free_bytes, local_root, put_file, resolve_local_file
+from app.services.storage import disk_free_bytes, is_drive_key, local_root, put_file, resolve_local_file
 from app.services.styles import parse_profile
 from app.services.subtitles import generate_ass
 from app.services.whisper import transcribe_wav, whisper_provider
-from app.services.youtube import upload_video_to_youtube
+from app.services.youtube import download_drive_file, upload_video_to_youtube
 from app.services.ytdlp import download_url, probe_url
 
 logger = logging.getLogger("cleepsy.queue")
@@ -129,6 +129,16 @@ def _set_progress(db: Session, job: Job, progress: int, message: str) -> None:
     db.commit()
 
 
+def _resolve_source_file(db: Session, video: SourceVideo) -> Any:
+    if is_drive_key(video.sourceKey):
+        file_id = video.sourceKey.removeprefix("gdrive:").strip()
+        cache = local_root() / "_cache" / f"drive-{video.id}.mp4"
+        if not cache.exists():
+            download_drive_file(db, video.userId, file_id, cache)
+        return cache
+    return resolve_local_file(video.sourceKey)
+
+
 def _handle_process_video(db: Session, job: Job) -> None:
     video = db.get(SourceVideo, job.sourceVideoId) if job.sourceVideoId else None
     if not video:
@@ -153,7 +163,7 @@ def _handle_process_video(db: Session, job: Job) -> None:
         video.sourceKey = key
         db.commit()
 
-    src_path = resolve_local_file(video.sourceKey)
+    src_path = _resolve_source_file(db, video)
     if not src_path or not src_path.exists():
         raise FileNotFoundError("Source video file is missing from storage.")
 
@@ -170,7 +180,8 @@ def _handle_process_video(db: Session, job: Job) -> None:
     wav_path = work_dir / "audio.wav"
     extract_audio_wav(src_path, wav_path)
 
-    _set_progress(db, job, 60, "Transcribing with whisper.cpp...")
+    tx_label = "Groq Whisper" if whisper_provider() == "groq" else "whisper.cpp"
+    _set_progress(db, job, 60, f"Transcribing with {tx_label}...")
     segments, full_text = transcribe_wav(
         wav_path,
         work_dir / "transcript",
@@ -250,7 +261,7 @@ def _handle_render_clip(db: Session, job: Job) -> None:
     reserve_reel(db, clip.userId, clip.id)
 
     settings = get_merged_settings(db, clip.userId)
-    src_path = resolve_local_file(video.sourceKey)
+    src_path = _resolve_source_file(db, video)
     if not src_path or not src_path.exists():
         raise FileNotFoundError("Source video file is unavailable for rendering.")
 

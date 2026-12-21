@@ -21,6 +21,7 @@ from app.security.deps import get_optional_user, require_user
 from app.services.billing import assert_can_start_source
 from app.services.queue import enqueue_job
 from app.services.storage import delete_key, local_path_for, storage_driver
+from app.services.youtube import create_drive_resumable_upload, get_connection, has_drive_scope
 
 router = APIRouter(prefix="/api/videos", tags=["videos"])
 
@@ -103,11 +104,40 @@ def redetect(video_id: str, user: User = Depends(require_user), db: Session = De
 
 
 @router.post("/upload/init")
-def upload_init(body: UploadInitRequest, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def upload_init(body: UploadInitRequest, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     if not body.permissionConfirmed:
         raise HTTPException(status_code=400, detail="Confirm you own or have permission to reuse this video.")
     assert_can_start_source(db, user.id)
-    # Proxy streaming mode works universally with local disk and S3/R2 FastAPI storage.
+
+    conn = get_connection(db, user.id)
+    if has_drive_scope(conn):
+        video = SourceVideo(
+            userId=user.id,
+            title=Path(body.filename or "video.mp4").stem[:200] or "Uploaded video",
+            sourceType="upload",
+            styleId=_resolve_style_id(db, user.id, body.styleId),
+            permissionConfirmed=True,
+            permissionText=PERMISSION_TEXT,
+            permissionConfirmedAt=datetime.now(timezone.utc),
+            status="uploading",
+        )
+        db.add(video)
+        db.commit()
+        db.refresh(video)
+        try:
+            upload_url = create_drive_resumable_upload(
+                db,
+                user.id,
+                filename=body.filename or "video.mp4",
+                content_type=body.contentType or "video/mp4",
+                origin=request.headers.get("origin"),
+            )
+            return {"mode": "gdrive", "videoId": video.id, "uploadUrl": upload_url}
+        except Exception:
+            db.delete(video)
+            db.commit()
+
+    # Fallback to proxy streaming (ideal for local/container deployments).
     _ = storage_driver()
     return {"mode": "proxy"}
 

@@ -3,18 +3,22 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 from app.config import get_config
 
 
-def ytdlp_bin() -> str:
-    return shutil.which("yt-dlp") or "yt-dlp"
+def ytdlp_cmd() -> list[str]:
+    binary = shutil.which("yt-dlp")
+    if binary:
+        return [binary]
+    return [sys.executable, "-m", "yt_dlp"]
 
 
 def probe_url(url: str) -> dict[str, Any]:
-    cmd = [ytdlp_bin(), "--dump-single-json", "--no-playlist", url]
+    cmd = [*ytdlp_cmd(), "--dump-single-json", "--no-playlist", url]
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=True)
     data = json.loads(res.stdout or "{}")
     return {
@@ -29,7 +33,7 @@ def download_url(url: str, output_mp4: Path, is_live: bool = False) -> Path:
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
     cfg = get_config()
     cmd = [
-        ytdlp_bin(),
+        *ytdlp_cmd(),
         "--no-playlist",
         "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b[height<=1080]",
         "--merge-output-format", "mp4",

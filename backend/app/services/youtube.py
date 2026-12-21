@@ -103,12 +103,12 @@ def read_oauth_state(token: str) -> dict[str, Any] | None:
         return None
 
 
-def youtube_auth_url(db: Session, state: str, include_drive: bool = False) -> str:
+def youtube_auth_url(db: Session, state: str, include_drive: bool = False, drive_only: bool = False) -> str:
     client_id, client_secret = google_credentials(db)
     if not client_id or not client_secret:
         raise ValueError("Google OAuth client is not configured.")
-    scopes = list(YOUTUBE_SCOPES)
-    if include_drive:
+    scopes = [DRIVE_SCOPE] if drive_only else list(YOUTUBE_SCOPES)
+    if include_drive and DRIVE_SCOPE not in scopes:
         scopes.append(DRIVE_SCOPE)
     params = {
         "client_id": client_id,
@@ -271,4 +271,58 @@ def upload_video_to_youtube(
         _, response = request.next_chunk()
     record_quota(db, 1600)
     return str(response.get("id") or "")
+
+
+def has_drive_scope(conn: PlatformConnection | None) -> bool:
+    return bool(conn and DRIVE_SCOPE in (conn.scope or "").split())
+
+
+def create_drive_resumable_upload(
+    db: Session,
+    user_id: str,
+    filename: str,
+    content_type: str = "video/mp4",
+    origin: str | None = None,
+) -> str:
+    """Create a browser-direct Google Drive resumable upload session (drive.file scope)."""
+    token, conn = get_access_token(db, user_id)
+    if not token or not has_drive_scope(conn):
+        raise RuntimeError("Google Drive is not connected.")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Type": content_type or "video/mp4",
+    }
+    if origin:
+        headers["Origin"] = origin
+    with httpx.Client(timeout=20.0) as client:
+        resp = client.post(
+            "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id",
+            headers=headers,
+            json={"name": filename[:180] or "video.mp4"},
+        )
+        resp.raise_for_status()
+        upload_url = resp.headers.get("location") or ""
+    if not upload_url:
+        raise RuntimeError("Google Drive did not return an upload URL.")
+    return upload_url
+
+
+def download_drive_file(db: Session, user_id: str, file_id: str, dest_path: Path) -> Path:
+    """Stream a source video from the user's Google Drive using the official Drive API."""
+    token, conn = get_access_token(db, user_id)
+    if not token or not has_drive_scope(conn):
+        raise RuntimeError("Google Drive is not connected.")
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    with httpx.Client(timeout=600.0, follow_redirects=True) as client:
+        with client.stream(
+            "GET",
+            f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
+            headers={"Authorization": f"Bearer {token}"},
+        ) as resp:
+            resp.raise_for_status()
+            with dest_path.open("wb") as fh:
+                for chunk in resp.iter_bytes(chunk_size=1024 * 256):
+                    fh.write(chunk)
+    return dest_path
 
