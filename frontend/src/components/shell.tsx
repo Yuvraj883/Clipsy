@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { MARKETING_PATHS } from "@/lib/site"
@@ -123,14 +123,15 @@ function useSessionUser(pathname: string) {
   return user
 }
 
-async function logout() {
-  await fetch(apiUrl("/api/auth/logout"), { method: "POST", credentials: "include" }).catch(() => {})
-  window.location.assign("/login")
-}
-
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const router = useRouter()
   const user = useSessionUser(pathname)
+  async function logout() {
+    await fetch(apiUrl("/api/auth/logout"), { method: "POST", credentials: "include" }).catch(() => {})
+    router.push("/login")
+    router.refresh()
+  }
   if (pathname === "/welcome" || pathname === "/login") {
     return <>{children}</>
   }

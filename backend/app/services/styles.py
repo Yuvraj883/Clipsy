@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models import Style, StyleAsset
+from app.models import Style
 from app.schemas import iso
 
 MAX_STYLES_PER_USER = 20

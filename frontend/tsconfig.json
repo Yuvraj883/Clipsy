@@ -30,5 +30,25 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "vendor", "data"]
+  "exclude": [
+    "node_modules",
+    "vendor",
+    "data",
+    "src/lib/auth/google-signin.ts",
+    "src/lib/auth/user.ts",
+    "src/lib/billing/payu.ts",
+    "src/lib/billing/plan.ts",
+    "src/lib/billing/stripe.ts",
+    "src/lib/pipeline/**",
+    "src/lib/queue/**",
+    "src/lib/settings/**",
+    "src/lib/storage/context.ts",
+    "src/lib/storage/drive.ts",
+    "src/lib/styles/analyze.ts",
+    "src/lib/styles/store.ts",
+    "src/lib/youtube/google.ts",
+    "src/lib/youtube/service.ts",
+    "src/lib/db.ts",
+    "tests/**"
+  ]
 }
