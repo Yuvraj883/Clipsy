@@ -79,7 +79,7 @@ def google_credentials(db: Session) -> tuple[str, str]:
 
 def signin_redirect_uri() -> str:
     cfg = get_config()
-    return f"{cfg.backend_url}/api/auth/google/callback"
+    return f"{cfg.app_url}/api/auth/google/callback"
 
 
 def google_signin_url(db: Session, state: str) -> str:

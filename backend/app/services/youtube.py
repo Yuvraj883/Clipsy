@@ -68,7 +68,7 @@ def youtube_tags(hashtags: list[str]) -> list[str]:
 
 def youtube_redirect_uri() -> str:
     cfg = get_config()
-    return cfg.google_redirect_uri or f"{cfg.backend_url}/api/youtube/callback"
+    return cfg.google_redirect_uri or f"{cfg.app_url}/api/youtube/callback"
 
 
 def create_oauth_state(user_id: str, scope_mode: str = "youtube", next_path: str = "/publishing") -> str:
