@@ -11,12 +11,13 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Style, StyleAsset, User
 from app.schemas import StyleCreateRequest, StylePatchRequest
-from app.security.deps import require_user
+from app.security.deps import get_optional_user, require_user
 from app.services.queue import enqueue_job
 from app.services.storage import delete_key, local_path_for
 from app.services.styles import (
     ASSET_RULES,
     CONTENT_TYPES,
+    CREATOR_STYLE_PRESETS,
     MAX_STYLES_PER_USER,
     ensure_starter_style,
     find_preset,
@@ -30,7 +31,27 @@ router = APIRouter(prefix="/api/styles", tags=["styles"])
 
 
 @router.get("")
-def list_user_styles(user: User = Depends(require_user), db: Session = Depends(get_db)):
+def list_user_styles(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        return {
+            "guest": True,
+            "styles": [
+                {
+                    "id": p["id"],
+                    "name": p["name"],
+                    "isDefault": idx == 0,
+                    "status": "ready",
+                    "error": "",
+                    "notes": "Built-in preset preview. Sign in to create or customize styles.",
+                    "analyzedAt": None,
+                    "createdAt": "",
+                    "updatedAt": "",
+                    "profile": sanitize_profile(p["profile"]),
+                    "assets": [],
+                }
+                for idx, p in enumerate(CREATOR_STYLE_PRESETS)
+            ],
+        }
     styles = ensure_starter_style(db, user.id)
     return {"styles": [serialize_style(s) for s in styles]}
 
@@ -60,7 +81,27 @@ def create_style(body: StyleCreateRequest, user: User = Depends(require_user), d
 
 
 @router.get("/{style_id}")
-def get_style(style_id: str, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def get_style(style_id: str, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        preset = next((p for p in CREATOR_STYLE_PRESETS if p["id"] == style_id), None)
+        if not preset:
+            raise HTTPException(status_code=401, detail="Sign in to view custom styles.")
+        return {
+            "guest": True,
+            "style": {
+                "id": preset["id"],
+                "name": preset["name"],
+                "isDefault": preset["id"] == CREATOR_STYLE_PRESETS[0]["id"],
+                "status": "ready",
+                "error": "",
+                "notes": "Built-in preset preview. Sign in to save edits or upload brand assets.",
+                "analyzedAt": None,
+                "createdAt": "",
+                "updatedAt": "",
+                "profile": sanitize_profile(preset["profile"]),
+                "assets": [],
+            },
+        }
     style = db.query(Style).filter(Style.id == style_id, Style.userId == user.id).first()
     if not style:
         raise HTTPException(status_code=404, detail="Style not found.")

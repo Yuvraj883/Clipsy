@@ -17,7 +17,7 @@ from app.schemas import (
     VideoImportRequest,
     serialize_video,
 )
-from app.security.deps import require_user
+from app.security.deps import get_optional_user, require_user
 from app.services.billing import assert_can_start_source
 from app.services.queue import enqueue_job
 from app.services.storage import delete_key, local_path_for, storage_driver
@@ -36,7 +36,9 @@ def _resolve_style_id(db: Session, user_id: str, raw_style_id: str | None) -> st
 
 
 @router.get("")
-def list_videos(user: User = Depends(require_user), db: Session = Depends(get_db)):
+def list_videos(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        return {"videos": [], "guest": True}
     rows = db.query(SourceVideo).filter(SourceVideo.userId == user.id).order_by(SourceVideo.createdAt.desc()).all()
     return {"videos": [serialize_video(v) for v in rows]}
 

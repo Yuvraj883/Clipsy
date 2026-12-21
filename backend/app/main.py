@@ -44,7 +44,7 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     cfg = get_config()
-    app = FastAPI(title="Cleepsy API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Clipsy API", version="1.0.0", lifespan=lifespan)
 
     app.add_middleware(
         CORSMiddleware,
@@ -74,7 +74,7 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["health"])
     def health():
-        return {"ok": True, "service": "cleepsy-fastapi"}
+        return {"ok": True, "service": "clipsy-fastapi"}
 
     for mod in (auth, overview, videos, clips, jobs, styles, media, settings, storage, usage, billing, youtube, worker):
         app.include_router(mod.router)

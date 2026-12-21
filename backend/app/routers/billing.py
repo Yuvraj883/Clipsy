@@ -10,7 +10,7 @@ from app.config import PRICING, get_config
 from app.db import get_db
 from app.models import User
 from app.schemas import HackCodeRequest
-from app.security.deps import require_user
+from app.security.deps import get_optional_user, require_user
 from app.services.billing import (
     HACK_UNLIMITED_STATUS,
     activate_pro_30_days,
@@ -31,7 +31,28 @@ router = APIRouter(prefix="/api/billing", tags=["billing"])
 
 
 @router.get("")
-def get_billing(user: User = Depends(require_user), db: Session = Depends(get_db)):
+def get_billing(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        return {
+            "plan": "free",
+            "guest": True,
+            "billingEnabled": billing_enabled(),
+            "paymentProvider": active_payment_provider(),
+            "proAmountInr": payu_pro_amount_inr(),
+            "subscription": {"status": "", "periodStart": None, "periodEnd": None},
+            "videos": {"used": 0, "limit": PRICING["freeVideos"], "remaining": PRICING["freeVideos"]},
+            "sourceMinutes": {"used": 0, "limit": PRICING["freeSourceMinutes"], "remaining": PRICING["freeSourceMinutes"]},
+            "reels": {"used": 0, "limit": PRICING["freeReels"], "remaining": PRICING["freeReels"]},
+            "priceUsd": PRICING["proMonthlyUsd"],
+            "priceInr": payu_pro_amount_inr(),
+            "proMinutes": PRICING["proSourceMinutes"],
+            "freeMinutes": PRICING["freeSourceMinutes"],
+            "freeVideos": PRICING["freeVideos"],
+            "freeReels": PRICING["freeReels"],
+            "cancelAtPeriodEnd": False,
+            "canManage": False,
+            "portalAvailable": False,
+        }
     usage = usage_summary(db, user.id)
     return {
         **usage,
@@ -42,6 +63,7 @@ def get_billing(user: User = Depends(require_user), db: Session = Depends(get_db
         "freeVideos": PRICING["freeVideos"],
         "freeReels": PRICING["freeReels"],
         "cancelAtPeriodEnd": bool(user.cancelAtPeriodEnd),
+        "canManage": bool(stripe_enabled() and user.stripeCustomerId),
         "portalAvailable": bool(stripe_enabled() and user.stripeCustomerId),
     }
 

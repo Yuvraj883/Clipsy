@@ -130,7 +130,7 @@ PRICING = {
     "freeSourceMinutes": 60,
 }
 
-SITE_NAME = "Cleepsy"
+SITE_NAME = "Clipsy"
 PERMISSION_TEXT = "I own this video or have permission to reuse and edit it."
 
 

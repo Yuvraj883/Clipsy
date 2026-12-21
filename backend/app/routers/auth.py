@@ -74,8 +74,10 @@ def _upsert_user(
 
 
 @router.get("/session")
-def get_session(user: User | None = Depends(get_optional_user)):
+def get_session(request: Request, response: Response, user: User | None = Depends(get_optional_user)):
     cfg = get_config()
+    if user is None and request.cookies.get("cleepsy_session"):
+        clear_session_cookie(response)
     return {
         "authenticated": user is not None,
         "user": serialize_user(user) if user else None,

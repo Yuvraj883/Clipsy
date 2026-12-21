@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import User
-from app.security.deps import require_user
+from app.security.deps import get_optional_user, require_user
 from app.services.ai import list_ollama_models, server_ai_summary
 from app.services.doctor import run_doctor
 from app.services.settings import get_merged_settings, public_settings, update_settings
@@ -16,15 +16,17 @@ router = APIRouter(prefix="/api", tags=["settings"])
 
 
 @router.get("/settings")
-def get_settings(user: User = Depends(require_user), db: Session = Depends(get_db)):
-    merged = get_merged_settings(db, user.id)
+def get_settings(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    merged = get_merged_settings(db, user.id if user else None)
     return {
         "settings": public_settings(merged),
-        "isAdmin": user.role == "admin",
+        "isAdmin": bool(user and user.role == "admin"),
+        "guest": user is None,
         "ai": server_ai_summary(str(merged.get("ollamaModel") or "")),
     }
 
 
+@router.put("/settings")
 @router.patch("/settings")
 def patch_settings(
     patch: dict[str, Any] = Body(...),
@@ -47,7 +49,7 @@ def ollama_models(user: User = Depends(require_user), db: Session = Depends(get_
 
 
 @router.get("/system/doctor")
-def system_doctor(user: User = Depends(require_user), db: Session = Depends(get_db)):
+def system_doctor(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
     _ = user
     merged = get_merged_settings(db, None)
     return run_doctor(

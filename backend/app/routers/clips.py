@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Clip, Upload, User
 from app.schemas import ClipPatchRequest, ManualPublishRequest, serialize_clip, serialize_upload
-from app.security.deps import require_user
+from app.security.deps import get_optional_user, require_user
 from app.services.billing import can_render_reel
 from app.services.queue import enqueue_job
 from app.services.storage import delete_key
@@ -20,7 +20,9 @@ router = APIRouter(prefix="/api/clips", tags=["clips"])
 
 
 @router.get("")
-def list_clips(status: str | None = None, user: User = Depends(require_user), db: Session = Depends(get_db)):
+def list_clips(status: str | None = None, user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        return {"clips": [], "guest": True}
     q = db.query(Clip).filter(Clip.userId == user.id)
     if status:
         q = q.filter(Clip.status == status)

@@ -67,15 +67,27 @@ def worker_health(db: Session) -> dict[str, Any]:
         online = (datetime.now(timezone.utc) - ref).total_seconds() < 180
     mode = "inline" if cfg.cleepsy_worker != "external" else "external"
     state = "online" if online else "offline"
+    free_bytes = disk_free_bytes()
+    warn_bytes = max(1, int(row.diskWarnThresholdGb)) * (1024 ** 3)
     return {
+        "tools": None,
         "worker": {
             "mode": mode,
             "state": state,
             "online": online,
             "lastHeartbeatAt": iso(hb),
+            "lastSeenAt": iso(hb),
+            "host": "fastapi-local" if mode == "inline" else None,
             "report": safe_json(row.workerReportJson, {}),
         },
-        "disk": {"freeBytes": disk_free_bytes(), "warnThresholdGb": row.diskWarnThresholdGb},
+        "disk": {
+            "freeBytes": free_bytes,
+            "warnThresholdGb": row.diskWarnThresholdGb,
+            "warnBytes": warn_bytes,
+            "warn": free_bytes < warn_bytes,
+            "blocked": free_bytes < 2 * (1024 ** 3),
+            "path": str(cfg.default_storage_dir),
+        },
     }
 
 

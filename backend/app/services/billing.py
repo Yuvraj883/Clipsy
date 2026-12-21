@@ -349,7 +349,7 @@ def create_payu_payment_link(user: User) -> str:
     payload = {
         "subAmount": amount,
         "isPartialPaymentAllowed": False,
-        "description": f"Cleepsy Pro (30 days · {PRICING['proSourceMinutes']} min)",
+        "description": f"Clipsy Pro (30 days · {PRICING['proSourceMinutes']} min)",
         "source": "API",
         "invoiceNumber": invoice,
         "customer": {"name": user.name or user.email.split("@")[0], "email": user.email},

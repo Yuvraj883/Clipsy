@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Clip, Job, SourceVideo, Upload, User
 from app.schemas import serialize_job, serialize_user
-from app.security.deps import require_user
+from app.security.deps import get_optional_user
 from app.services.ai import server_ai_summary
 from app.services.queue import worker_health
 from app.services.settings import get_merged_settings, public_settings
@@ -16,7 +16,20 @@ router = APIRouter(prefix="/api", tags=["overview"])
 
 
 @router.get("/overview")
-def overview(user: User = Depends(require_user), db: Session = Depends(get_db)):
+def overview(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        settings = get_merged_settings(db, None)
+        return {
+            "counts": {"sources": 0, "clips": 0, "pendingApprovals": 0, "scheduled": 0, "published": 0},
+            "activeJobs": [],
+            "recentClips": [],
+            "youtube": {"connected": False, "channelTitle": "", "channelId": ""},
+            "ai": server_ai_summary(str(settings.get("ollamaModel") or "")),
+            **worker_health(db),
+            "settings": public_settings(settings),
+            "user": None,
+            "guest": True,
+        }
     settings = get_merged_settings(db, user.id)
     sources = db.query(SourceVideo).filter(SourceVideo.userId == user.id).count()
     clips = db.query(Clip).filter(Clip.userId == user.id).count()

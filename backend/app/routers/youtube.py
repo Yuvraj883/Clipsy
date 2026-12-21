@@ -11,7 +11,7 @@ from app.config import get_config
 from app.db import get_db
 from app.models import Clip, PlatformConnection, Upload, User
 from app.schemas import YoutubeUploadRequest, serialize_upload
-from app.security.deps import require_user
+from app.security.deps import get_optional_user, require_user
 from app.services.queue import enqueue_job
 from app.services.settings import get_merged_settings
 from app.services.youtube import (
@@ -75,7 +75,28 @@ def disconnect(user: User = Depends(require_user), db: Session = Depends(get_db)
 
 
 @router.get("/status")
-def youtube_status(user: User = Depends(require_user), db: Session = Depends(get_db)):
+def youtube_status(user: User | None = Depends(get_optional_user), db: Session = Depends(get_db)):
+    if user is None:
+        settings = get_merged_settings(db, None)
+        return {
+            "connected": False,
+            "guest": True,
+            "channelId": "",
+            "channelTitle": "",
+            "quota": {
+                "used": int(settings.get("quotaUnitsUsed") or 0),
+                "limit": int(settings.get("quotaLimit") or 10000),
+                "day": str(settings.get("quotaDay") or ""),
+            },
+            "settings": {
+                "defaultPrivacy": settings["defaultPrivacy"],
+                "manualReview": settings["manualReview"],
+                "hasConfirmedFirstPublic": settings["hasConfirmedFirstPublic"],
+                "publishFrequency": settings["publishFrequency"],
+                "scheduleTime": settings["scheduleTime"],
+            },
+            "uploads": [],
+        }
     conn = get_connection(db, user.id)
     settings = get_merged_settings(db, user.id)
     uploads = (

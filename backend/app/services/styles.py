@@ -59,14 +59,14 @@ CREATOR_STYLE_PRESETS: list[dict[str, Any]] = [
         "id": "punch-caps",
         "name": "Punch Caps",
         "profile": {
-            "summary": "Rapid 2-word uppercase captions, neon lime spoken emphasis, heavy outline & smart framing.",
+            "summary": "Rapid 2-word uppercase captions, bright teal spoken emphasis, heavy outline & smart framing.",
             "brief": "Find contrarian opinions, tactical breakdowns, and direct advice from conversations.",
             "titleStyle": "Direct bold statement in 4-6 words",
             "clip": {"minSec": 25, "maxSec": 55},
             "layout": "smart",
             "captions": {
                 "enabled": True, "font": "Montserrat", "sizePx": 82, "bold": True,
-                "color": "#FFFFFF", "highlightColor": "#A6F805", "outlineColor": "#000000", "outlineWidth": 9,
+                "color": "#FFFFFF", "highlightColor": "#14B8A6", "outlineColor": "#000000", "outlineWidth": 9,
                 "box": False, "boxColor": "#000000", "position": "middle", "uppercase": True, "wordsPerLine": 2,
             },
             "hook": {"enabled": False, "seconds": 3, "sizePx": 60, "color": "#FFFFFF", "boxColor": "#080707"},
@@ -85,7 +85,7 @@ CREATOR_STYLE_PRESETS: list[dict[str, Any]] = [
             "layout": "blur",
             "captions": {
                 "enabled": True, "font": "Montserrat", "sizePx": 58, "bold": True,
-                "color": "#FFFFFF", "highlightColor": "#A6F805", "outlineColor": "#000000", "outlineWidth": 4,
+                "color": "#FFFFFF", "highlightColor": "#22D3EE", "outlineColor": "#000000", "outlineWidth": 4,
                 "box": True, "boxColor": "#111315", "position": "bottom", "uppercase": False, "wordsPerLine": 4,
             },
             "hook": {"enabled": False, "seconds": 3, "sizePx": 56, "color": "#FFFFFF", "boxColor": "#111315"},
