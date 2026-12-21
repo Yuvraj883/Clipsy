@@ -114,6 +114,8 @@ class Settings:
     def default_storage_dir(self) -> Path:
         if self.storage_dir:
             return Path(self.storage_dir).expanduser().resolve()
+        if os.getenv("VERCEL"):
+            return Path("/tmp/clipsy/library")
         return (REPO_ROOT / "data" / "library").resolve()
 
     @property

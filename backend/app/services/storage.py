@@ -125,9 +125,16 @@ def iter_file_range(path: Path, start: int, end: int, chunk_size: int = 1024 * 2
 
 
 def disk_free_bytes(path: Path | None = None) -> int:
-    target = path or local_root()
-    target.mkdir(parents=True, exist_ok=True)
-    return shutil.disk_usage(target).free
+    candidates = [path] if path is not None else [get_config().default_storage_dir, Path("/tmp")]
+    for candidate in candidates:
+        try:
+            probe = candidate if candidate.exists() else candidate.parent
+            while not probe.exists() and probe != probe.parent:
+                probe = probe.parent
+            return shutil.disk_usage(probe).free
+        except OSError:
+            continue
+    return 0
 
 
 def cleanup_temp_files(max_age_hours: float = 6.0) -> int:
