@@ -10,9 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.security.hosts import hostname_of, is_host_allowed, safe_next_path
 from app.security.session import sign_session, verify_session
+from app.services.ai import strip_thinking_tags
 from app.services.billing import payu_request_hash, verify_payu_response_hash
-from app.services.highlights import heuristic_candidates, score_candidate
+from app.services.highlights import _extract_json_array, heuristic_candidates, score_candidate
 from app.services.subtitles import generate_ass, hex_to_ass
+from app.services.whisper import is_urdu_transcript, parse_groq_verbose_json
 
 SECRET = "super-secret-session-key-12345"
 
@@ -84,6 +86,31 @@ class PayuHashTests(unittest.TestCase):
         resp_h = hashlib.sha512(f"{salt}|success||||||||||u1|c@example.com|Creator|Pro|1799.00|tx1|test_key".encode()).hexdigest()
         self.assertTrue(verify_payu_response_hash(params, salt, resp_h))
         self.assertFalse(verify_payu_response_hash(params, salt, "0" * 128))
+
+
+class GroqSupportTests(unittest.TestCase):
+    def test_strip_thinking_and_extract_json(self) -> None:
+        raw = '<think>Analyzing Hindi hook...</think>{"clips": [{"start": 0, "end": 25, "title": "Best Moment"}]}'
+        self.assertEqual(strip_thinking_tags(raw), '{"clips": [{"start": 0, "end": 25, "title": "Best Moment"}]}')
+        clips = _extract_json_array(raw)
+        self.assertEqual(len(clips), 1)
+        self.assertEqual(clips[0]["title"], "Best Moment")
+
+    def test_groq_verbose_json_and_urdu_guard(self) -> None:
+        sample = {
+            "language": "hindi",
+            "segments": [{"start": 0.0, "end": 3.0, "text": "Namaste dosto, aaj dekhte hain!"}],
+            "words": [
+                {"start": 0.0, "end": 0.8, "word": "Namaste"},
+                {"start": 0.8, "end": 1.6, "word": "dosto,"},
+            ],
+        }
+        segs = parse_groq_verbose_json(sample)
+        self.assertEqual(len(segs), 1)
+        self.assertEqual(len(segs[0]["words"]), 2)
+        self.assertFalse(is_urdu_transcript(sample, segs))
+        self.assertTrue(is_urdu_transcript({"language": "urdu"}, segs))
+        self.assertTrue(is_urdu_transcript({"language": "auto"}, [{"text": "یہ اردو ہے"}]))
 
 
 if __name__ == "__main__":
