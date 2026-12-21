@@ -134,7 +134,7 @@ export function CreatePage() {
           Create clips
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Paste a YouTube link you are allowed to reuse, or choose a file already on your device. Clipsy will not try to get around a private, age-gated, or protected video.
+          Upload a video directly from your device (recommended — works cleanly on cloud and local deployments), or paste a YouTube link when running a local worker.
         </p>
       </header>
       <section className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-border bg-card px-4 py-3">
@@ -166,24 +166,8 @@ export function CreatePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="border-b border-border pb-3">
-            <CardTitle>YouTube URL</CardTitle>
-            <CardDescription>yt-dlp downloads only after you check the box.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
-            <Label className="items-start gap-3 border border-border bg-muted/40 p-3">
-              <Checkbox checked={allowedUrl} onCheckedChange={(checked) => setAllowedUrl(checked === true)} />
-              <span className="text-xs leading-5 font-normal text-foreground/85">{PERMISSION}</span>
-            </Label>
-            <Button disabled={busy || !allowedUrl || !url.trim()} onClick={importUrl}>
-              Download and find moments
-            </Button>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="border-b border-border pb-3">
-            <CardTitle>Local file</CardTitle>
-            <CardDescription>Use this when a download fails or the video never lived on YouTube.</CardDescription>
+            <CardTitle>Direct file upload (recommended)</CardTitle>
+            <CardDescription>Reliable on every deployment — connects straight to Google Drive when enabled for large files.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.mkv" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
@@ -193,6 +177,22 @@ export function CreatePage() {
             </Label>
             <Button disabled={busy || !allowedFile || !file} onClick={uploadFile}>
               Upload and find moments
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="border-b border-border pb-3">
+            <CardTitle>YouTube URL (local worker)</CardTitle>
+            <CardDescription>Best when running your own local worker — cloud datacenter IPs are often blocked by YouTube.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
+            <Label className="items-start gap-3 border border-border bg-muted/40 p-3">
+              <Checkbox checked={allowedUrl} onCheckedChange={(checked) => setAllowedUrl(checked === true)} />
+              <span className="text-xs leading-5 font-normal text-foreground/85">{PERMISSION}</span>
+            </Label>
+            <Button variant="outline" disabled={busy || !allowedUrl || !url.trim()} onClick={importUrl}>
+              Queue YouTube import
             </Button>
           </CardContent>
         </Card>

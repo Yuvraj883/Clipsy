@@ -171,7 +171,7 @@ function FirstRun({ onStarted }: { onStarted: () => void }) {
         <div className="p-6 sm:p-8 lg:p-10">
           <h2 className="max-w-md font-display text-[26px] leading-[1.15] font-semibold sm:text-[30px]">Turn one long video into a week of Shorts.</h2>
           <p className="mt-2 max-w-lg text-[15px] text-muted-foreground">
-            Paste a YouTube link or upload a recording. You&apos;ll have vertical, captioned clips to review in a few minutes.
+            Upload a recording directly (or via Google Drive), and you&apos;ll have vertical, captioned clips to review in a few minutes.
           </p>
           <div className="mt-7">
             <ImportForm size="hero" onStarted={onStarted} />
@@ -259,7 +259,7 @@ function StatusLine({ data }: { data: Overview }) {
           </>
         )}
       </span>
-      {data.disk ? (
+      {data.disk && data.worker.mode !== "external" ? (
         <span className="flex items-center gap-2">
           <StatusDot tone={data.disk.warn ? "bad" : "ok"} />
           {gb(data.disk.freeBytes)} free
@@ -360,6 +360,8 @@ export function OverviewPage() {
     ((data.worker.mode === "external" && !data.worker.online) ||
       (data.worker.mode === "sandbox" && Boolean(data.worker.stale)))
 
+  const showDiskWarn = Boolean(data.disk?.warn) && !data.guest && data.worker.mode !== "external"
+
   return (
     <div className="animate-rise space-y-10">
       <div className="space-y-10">
@@ -391,7 +393,7 @@ export function OverviewPage() {
           }
         />
 
-      {workerDown || data.disk?.warn ? (
+      {workerDown || showDiskWarn ? (
         <div className="space-y-2">
           {workerDown ? (
             <Notice tone="error">
@@ -399,7 +401,7 @@ export function OverviewPage() {
               back.
             </Notice>
           ) : null}
-          {data.disk?.warn ? (
+          {showDiskWarn && data.disk ? (
             <Notice tone="error">
               Low disk space: {gb(data.disk.freeBytes)} left. Free some room or move storage in{" "}
               <Link href="/settings" className="underline underline-offset-2">

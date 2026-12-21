@@ -26,7 +26,7 @@ function looksLikeUrl(value: string) {
 }
 
 export function ImportForm({ onStarted, size = "default" }: { onStarted: (started: Started) => void; size?: "default" | "hero" }) {
-  const [mode, setMode] = useState<"link" | "file">("link")
+  const [mode, setMode] = useState<"link" | "file">("file")
   const [url, setUrl] = useState("")
   const [file, setFile] = useState<File | null>(null)
   const [allowed, setAllowed] = useState(false)
@@ -86,7 +86,7 @@ export function ImportForm({ onStarted, size = "default" }: { onStarted: (starte
       .catch(() => undefined)
     const params = new URLSearchParams(window.location.search)
     if (params.get("drive_connected") === "1") {
-      toast.success("Google Drive connected for heavy downloads")
+      toast.success("Google Drive connected for direct video uploads")
       params.delete("drive_connected")
       const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`
       window.history.replaceState(null, "", nextUrl)
@@ -189,8 +189,8 @@ export function ImportForm({ onStarted, size = "default" }: { onStarted: (starte
       }}
     >
       <div role="tablist" className="flex gap-5 border-b border-border">
-        {tab("link", "YouTube link", Link2)}
         {tab("file", "Upload a file", Upload)}
+        {tab("link", "YouTube link (local worker)", Link2)}
       </div>
 
       {mode === "link" ? (
@@ -305,8 +305,8 @@ export function ImportForm({ onStarted, size = "default" }: { onStarted: (starte
           <span className="flex items-center gap-1.5">
             <HardDrive className="size-3.5 shrink-0" />
             {driveStatus.connected
-              ? `Heavy YouTube downloads save to your Google Drive${driveStatus.accountName ? ` (${driveStatus.accountName})` : ""}.`
-              : "Save heavy YouTube downloads to your Google Drive instead of server storage."}
+              ? `Direct uploads save straight to your Google Drive${driveStatus.accountName ? ` (${driveStatus.accountName})` : ""}.`
+              : "Connect Google Drive to upload large videos directly from your browser."}
           </span>
           {!driveStatus.connected ? (
             <button
