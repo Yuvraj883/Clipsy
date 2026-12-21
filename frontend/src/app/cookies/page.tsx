@@ -48,8 +48,8 @@ export default function CookiesPage() {
           title: "Third-party cookies",
           body: (
             <p>
-              When you visit Stripe Checkout or the Stripe Billing Portal to subscribe or manage a paid plan, Stripe may set its own strictly
-              necessary fraud-prevention and payment cookies under Stripe&apos;s privacy policy. When you click through to connect YouTube,
+              When you visit PayU checkout to subscribe or manage a paid plan, PayU may set its own strictly
+              necessary fraud-prevention and payment cookies under PayU&apos;s privacy policy. When you click through to connect YouTube,
               Instagram, or Facebook, those providers govern their own sign-in pages.
             </p>
           ),

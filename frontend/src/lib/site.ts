@@ -1,15 +1,15 @@
 /** Shared by the auth gate (server) and the shell (client): keep this file dependency-free. */
 
-export const SITE_NAME = "Cleepsy"
+export const SITE_NAME = "Clipsy"
 
 /** Marketing and legal pages: Google and Meta reviewers must reach these without an account. */
 export const MARKETING_PATHS = new Set(["/welcome", "/pricing", "/terms", "/privacy", "/cookies", "/dmca", "/data-deletion"])
 
 /** Shown on the legal pages. Set NEXT_PUBLIC_SUPPORT_EMAIL before you apply for Google or Meta review. */
-export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@your-domain.com"
+export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "devyuvraj883@gmail.com"
 
 /** Last edit of the terms and privacy pages. */
-export const LEGAL_UPDATED = "December 13, 2026"
+export const LEGAL_UPDATED = "December 22, 2026"
 
 export const PRICING = {
   proMonthlyUsd: 20,

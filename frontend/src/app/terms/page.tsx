@@ -80,7 +80,7 @@ export default function TermsPage() {
           body: (
             <>
               <p>
-                The Free plan includes {PRICING.freeVideos} free video ({PRICING.freeReels} reel and up to {PRICING.freeSourceMinutes} minutes of source video in total). Pro costs ${PRICING.proMonthlyUsd} per month, billed in advance through Stripe,
+                The Free plan includes {PRICING.freeVideos} free video ({PRICING.freeReels} reel and up to {PRICING.freeSourceMinutes} minutes of source video in total). Pro costs ₹{PRICING.proMonthlyInr.toLocaleString("en-IN")} (${PRICING.proMonthlyUsd}) per month, billed in advance through PayU,
                 and includes {PRICING.proSourceMinutes} minutes of source video per billing period. Unused minutes don&apos;t roll over. Prices
                 are shown on the <Link href="/pricing">pricing page</Link> and may change with 30 days&apos; notice.
               </p>

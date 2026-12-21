@@ -27,7 +27,7 @@ export default function PrivacyPage() {
               <li><strong>Videos you give us:</strong> files you upload, or videos fetched from links you paste to your own connected channel.</li>
               <li><strong>Derived data:</strong> transcripts, the moments we pick, scores, titles, descriptions and the rendered reels.</li>
               <li><strong>Connected accounts:</strong> access tokens for YouTube, Instagram or Facebook, plus your channel or page name and ID.</li>
-              <li><strong>Billing:</strong> your plan, subscription status and usage. Card details are handled by Stripe; we never see or store your full card number.</li>
+              <li><strong>Billing:</strong> your plan, subscription status and usage. Payment details are handled by PayU; we never see or store your full card number.</li>
               <li><strong>Technical data:</strong> IP address, browser type and error logs, kept to run and secure the service.</li>
             </ul>
           ),
@@ -85,9 +85,9 @@ export default function PrivacyPage() {
             <>
               <p>We do not sell your personal data. We share it only with providers that run the service for us:</p>
               <ul>
-                <li><strong>Anthropic</strong> (Claude API): transcript text, to pick moments and write titles. Not your video files.</li>
-                <li><strong>Cloud hosting and storage</strong> (for example Vercel, Railway or Fly.io, Neon and Cloudflare): to run the app, database and file storage.</li>
-                <li><strong>Stripe:</strong> payments and invoices.</li>
+                <li><strong>Groq</strong> (and optional configured AI providers): audio for cloud Whisper transcription and transcript text to pick moments and write titles.</li>
+                <li><strong>Cloud hosting and storage</strong> (for example Vercel, container hosting, Neon Postgres and Vercel Blob/S3): to run the app, database and file storage.</li>
+                <li><strong>PayU:</strong> payments and invoices.</li>
                 <li><strong>YouTube, Instagram, Facebook:</strong> the reels and text you choose to publish.</li>
               </ul>
               <p>We may also disclose data when the law requires it.</p>
