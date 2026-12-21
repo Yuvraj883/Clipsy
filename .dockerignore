@@ -1,0 +1,11 @@
+node_modules
+.next
+data
+vendor
+.env*
+!.env.example
+coverage
+tests
+docs
+*.log
+.git

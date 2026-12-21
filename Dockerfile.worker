@@ -1,0 +1,54 @@
+# Cleepsy job worker: FFmpeg + whisper.cpp + yt-dlp + Node.
+#   docker build -f Dockerfile.worker -t cleepsy-worker .
+#   docker run --env-file .env.worker cleepsy-worker
+# Needs DATABASE_URL, TOKEN_ENCRYPTION_KEY, STORAGE_DRIVER=r2 (or blob) + credentials,
+# AI_PROVIDER=nvidia + NVIDIA_API_KEY (or claude + ANTHROPIC_API_KEY), and GOOGLE_CLIENT_ID/SECRET.
+
+# --- whisper.cpp ---------------------------------------------------------------
+FROM debian:bookworm-slim AS whisper
+ARG WHISPER_REF=c331e9ca30b539cb5104150cabd654b6d6cd011c
+# Multilingual: English-only (.en) models invent English text over Hindi/Hinglish speech.
+ARG WHISPER_MODEL=large-v3-turbo-q5_0
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/*
+RUN git clone https://github.com/ggml-org/whisper.cpp /whisper \
+ && cd /whisper && git checkout "$WHISPER_REF" \
+ && cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF \
+ && cmake --build build -j"$(nproc)" --target whisper-cli \
+ && bash models/download-ggml-model.sh "$WHISPER_MODEL" \
+ && (bash models/download-vad-model.sh silero-v5.1.2 || true)
+
+# --- app dependencies ------------------------------------------------------------
+FROM node:22-bookworm-slim AS deps
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json ./
+COPY prisma ./prisma
+RUN npm ci --no-audit --no-fund
+
+# --- runtime ------------------------------------------------------------------------
+FROM node:22-bookworm-slim
+WORKDIR /app
+# Debian's ffmpeg includes libass, which burned-in captions need.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl openssl python3 tini \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL -o /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
+ && chmod a+rx /usr/local/bin/yt-dlp
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=whisper /whisper/build/bin/whisper-cli ./vendor/whisper.cpp/build/bin/whisper-cli
+COPY --from=whisper /whisper/models/ggml-*.bin ./vendor/whisper.cpp/models/
+COPY package.json package-lock.json tsconfig.json ./
+COPY prisma ./prisma
+COPY assets ./assets
+COPY src ./src
+COPY scripts/with-ffmpeg.sh ./scripts/with-ffmpeg.sh
+ENV NODE_ENV=production \
+    STORAGE_DIR=/data \
+    CLEEPSY_WORKER=external
+RUN mkdir -p /data && chown node:node /data
+USER node
+# tini forwards SIGTERM so the worker can finish (or hand back) its current job.
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["npm", "run", "worker"]

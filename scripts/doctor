@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Reports whether this Mac (or the current machine) can run Cleepsy.
+# It prints versions and missing tools. It does not install anything.
+
+set -u
+
+fail=0
+warn=0
+
+ok() { printf "OK      %-14s %s\n" "$1" "$2"; }
+missing() { printf "MISSING %-14s %s\n" "$1" "$2"; fail=1; }
+note() { printf "WARN    %-14s %s\n" "$1" "$2"; warn=1; }
+
+first_line() {
+  local cmd=("$1")
+  shift
+  "${cmd[@]}" "$@" 2>&1 | head -n 1
+}
+
+echo "Cleepsy doctor"
+echo "---------------"
+
+if command -v node >/dev/null 2>&1; then
+  ok "node" "$(node -v)"
+  major="$(node -v | sed 's/v\([0-9]*\).*/\1/')"
+  if [ "${major}" -lt 20 ]; then
+    note "node" "Node 20 or newer is required"
+  fi
+else
+  missing "node" "brew install node"
+fi
+
+if command -v ffmpeg >/dev/null 2>&1; then
+  ok "ffmpeg" "$(first_line ffmpeg -version)"
+else
+  missing "ffmpeg" "brew install ffmpeg"
+fi
+
+if command -v ffprobe >/dev/null 2>&1; then
+  ok "ffprobe" "$(first_line ffprobe -version)"
+else
+  missing "ffprobe" "brew install ffmpeg"
+fi
+
+if command -v yt-dlp >/dev/null 2>&1; then
+  ok "yt-dlp" "$(yt-dlp --version 2>/dev/null || true)"
+else
+  missing "yt-dlp" "brew install yt-dlp"
+fi
+
+if command -v ollama >/dev/null 2>&1; then
+  ok "ollama" "$(ollama --version 2>/dev/null | head -n 1)"
+  if curl -fsS --max-time 2 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+    ok "ollama-api" "reachable at 127.0.0.1:11434"
+  else
+    note "ollama-api" "not running. Start it with: ollama serve"
+  fi
+else
+  note "ollama" "brew install ollama. Ranking falls back to speech density until it is installed."
+fi
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+whisper_bin=""
+for candidate in \
+  "$root/vendor/whisper.cpp/build/bin/whisper-cli" \
+  "$root/vendor/whisper.cpp/build/bin/main"
+do
+  if [ -x "$candidate" ]; then
+    whisper_bin="$candidate"
+    break
+  fi
+done
+if [ -n "$whisper_bin" ]; then
+  ok "whisper.cpp" "$whisper_bin"
+else
+  missing "whisper.cpp" "run scripts/setup-mac.sh to build it with Metal"
+fi
+
+model=""
+for candidate in \
+  "$root/vendor/whisper.cpp/models/ggml-base.en.bin" \
+  "$root/vendor/whisper.cpp/models/ggml-small.en.bin" \
+  "$root/vendor/whisper.cpp/models/ggml-tiny.en.bin"
+do
+  if [ -f "$candidate" ]; then
+    model="$candidate"
+    break
+  fi
+done
+if [ -n "$model" ]; then
+  ok "whisper-model" "$model"
+else
+  missing "whisper-model" "download ggml-base.en.bin with the setup script"
+fi
+
+if [ -f "$root/.env.local" ]; then
+  ok "env" ".env.local exists"
+  env_value() {
+  local key="$1"
+  local line value
+  line="$(grep -E "^${key}=" "$root/.env.local" | head -1 || true)"
+  value="${line#*=}"
+  value="${value%\"}"
+  value="${value#\"}"
+  value="${value%\'}"
+  value="${value#\'}"
+  printf "%s" "$value"
+}
+if [ -n "$(env_value TOKEN_ENCRYPTION_KEY)" ]; then
+  ok "encryption" "TOKEN_ENCRYPTION_KEY is set (value not shown)"
+else
+  note "encryption" "TOKEN_ENCRYPTION_KEY is empty. YouTube connect will fail until it is set."
+fi
+if [ -n "$(env_value GOOGLE_CLIENT_ID)" ]; then
+  ok "google-id" "GOOGLE_CLIENT_ID is set (value not shown)"
+else
+  note "google-id" "No client id in env. You can paste one in Settings later."
+fi
+else
+  note "env" "No .env.local yet. Copy .env.example and fill TOKEN_ENCRYPTION_KEY."
+fi
+
+if [ -f "$root/node_modules/.prisma/client/index.js" ] || [ -d "$root/node_modules/@prisma/client" ]; then
+  ok "prisma" "client installed"
+else
+  note "prisma" "run npm install so Prisma Client is generated"
+fi
+
+avail_kb="$(df -Pk "$root" | awk 'NR==2 {print $4}')"
+avail_gb="$((avail_kb / 1024 / 1024))"
+if [ "$avail_gb" -lt 10 ]; then
+  note "disk" "${avail_gb} GB free. Cleepsy warns by default under 10 GB."
+else
+  ok "disk" "${avail_gb} GB free"
+fi
+
+echo "---------------"
+if [ "$fail" -ne 0 ]; then
+  echo "Required tools are missing."
+  exit 1
+fi
+if [ "$warn" -ne 0 ]; then
+  echo "Cleepsy can start, with the warnings above."
+  exit 0
+fi
+echo "Ready."
+exit 0

@@ -1,0 +1,300 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Server-wide configuration, one row. Only admins can change it.
+/// Secrets are encrypted before they land here.
+model AppSetting {
+  id                        String   @id @default("default")
+  ollamaModel               String   @default("llama3.2:3b")
+  ollamaBaseUrl             String   @default("http://127.0.0.1:11434")
+  whisperModelPath          String   @default("")
+  whisperBinaryPath         String   @default("")
+  whisperThreads            Int      @default(4)
+  ffmpegCrf                 Int      @default(23)
+  ffmpegPreset              String   @default("veryfast")
+  videoEncoder              String   @default("auto")
+  maxFfmpegConcurrency      Int      @default(1)
+  storageDir                String   @default("")
+  deleteSourcesAfterSuccess Boolean  @default(false)
+  diskWarnThresholdGb       Int      @default(10)
+  googleClientId            String   @default("")
+  googleClientSecretEnc     String   @default("")
+  /// YouTube Data API quota is per Google Cloud project, so it is tracked server-wide.
+  quotaUnitsUsed            Int      @default(0)
+  quotaDay                  String   @default("")
+  quotaLimit                Int      @default(10000)
+  /// Last time a worker checked in, and what it reported (tools, disk).
+  workerHeartbeatAt         DateTime?
+  workerReportJson          String   @default("")
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model User {
+  id          String               @id @default(cuid())
+  email       String               @unique
+  name        String               @default("")
+  image       String               @default("")
+  /// Google account subject ("sub" claim). Empty for dev-login users.
+  googleSub   String?              @unique
+  /// "user" or "admin". Admins come from ADMIN_EMAILS at sign-in.
+  role        String               @default("user")
+  lastLoginAt DateTime?
+  /// Stripe customer, created at first checkout.
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  /// Mirrors Stripe: active, trialing, past_due, canceled, ... ("" = never subscribed).
+  subscriptionStatus   String    @default("")
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  usage       UsageEvent[]
+  styles      Style[]
+  settings    UserSetting?
+  connections PlatformConnection[]
+  videos      SourceVideo[]
+  clips       Clip[]
+  jobs        Job[]
+  uploads     Upload[]
+}
+
+/// Per-user preferences for clipping and publishing.
+model UserSetting {
+  userId                      String    @id
+  user                        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clipsPerVideo               Int       @default(5)
+  minDurationSec              Int       @default(20)
+  maxDurationSec              Int       @default(45)
+  cropMode                    String    @default("blur")
+  subtitlesEnabled            Boolean   @default(true)
+  autoMetadata                Boolean   @default(true)
+  publishFrequency            String    @default("manual")
+  scheduleTime                String    @default("18:00")
+  defaultPrivacy              String    @default("private")
+  manualReview                Boolean   @default(true)
+  allowUnattendedPublic       Boolean   @default(false)
+  unattendedPublicConfirmedAt DateTime?
+  hasConfirmedFirstPublic     Boolean   @default(false)
+  youtubeCategoryId           String    @default("20")
+  lastAutoPublishDay          String    @default("")
+  updatedAt                   DateTime  @updatedAt
+}
+
+/// A user's login to a publishing platform. Tokens are encrypted.
+model PlatformConnection {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "youtube" today; "instagram" and "facebook" later.
+  platform        String
+  /// Channel, account or page the user picked on that platform.
+  accountId       String   @default("")
+  accountName     String   @default("")
+  accessTokenEnc  String
+  refreshTokenEnc String   @default("")
+  expiryEpochMs   String   @default("0")
+  scope           String   @default("")
+  tokenType       String   @default("Bearer")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, platform])
+}
+
+model SourceVideo {
+  id                    String      @id @default(cuid())
+  userId                String
+  user                  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                 String      @default("Untitled")
+  sourceType            String
+  sourceUrl             String      @default("")
+  /// Storage key of the source file ("" until imported, and again once retention removes it).
+  sourceKey             String      @default("")
+  sourceDeletedAt       DateTime?
+  /// Editing style chosen at import; clips render with it.
+  styleId               String?
+  style                 Style?      @relation(fields: [styleId], references: [id], onDelete: SetNull)
+  durationSec           Float       @default(0)
+  width                 Int         @default(0)
+  height                Int         @default(0)
+  permissionConfirmed   Boolean
+  permissionText        String
+  permissionConfirmedAt DateTime
+  status                String      @default("imported")
+  error                 String      @default("")
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+  clips                 Clip[]
+  jobs                  Job[]
+  transcript            Transcript?
+
+  @@index([userId, createdAt])
+}
+
+model Transcript {
+  id            String      @id @default(cuid())
+  sourceVideoId String      @unique
+  sourceVideo   SourceVideo @relation(fields: [sourceVideoId], references: [id], onDelete: Cascade)
+  segmentsJson  String
+  text          String      @default("")
+  engine        String      @default("whisper.cpp")
+  createdAt     DateTime    @default(now())
+}
+
+model Clip {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceVideoId String
+  sourceVideo   SourceVideo @relation(fields: [sourceVideoId], references: [id], onDelete: Cascade)
+  startSec      Float
+  endSec        Float
+  title         String
+  description   String      @default("")
+  hashtagsJson  String      @default("[]")
+  confidence    Float       @default(0)
+  scoreJson     String      @default("{}")
+  reason        String      @default("")
+  engine        String      @default("ollama")
+  /// Storage key of the rendered Short, "" when not rendered (or expired).
+  outputKey     String      @default("")
+  renderedAt    DateTime?
+  status        String      @default("candidate")
+  error         String      @default("")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  uploads       Upload[]
+  jobs          Job[]
+
+  @@index([sourceVideoId])
+  @@index([userId, status])
+}
+
+model Job {
+  id            String       @id @default(cuid())
+  /// Null for server jobs such as cleanup.
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String
+  status        String       @default("pending")
+  payloadJson   String       @default("{}")
+  resultJson    String       @default("")
+  error         String       @default("")
+  progress      Int          @default(0)
+  message       String       @default("")
+  attempts      Int          @default(0)
+  maxAttempts   Int          @default(3)
+  nextRunAt     DateTime     @default(now())
+  lockedAt      DateTime?
+  lockToken     String       @default("")
+  sourceVideoId String?
+  sourceVideo   SourceVideo? @relation(fields: [sourceVideoId], references: [id], onDelete: Cascade)
+  clipId        String?
+  clip          Clip?        @relation(fields: [clipId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, nextRunAt])
+  @@index([sourceVideoId])
+  @@index([userId, status])
+}
+
+model Upload {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clipId         String
+  clip           Clip      @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  /// "youtube" today; "instagram" and "facebook" later.
+  platform       String    @default("youtube")
+  idempotencyKey String    @unique
+  youtubeVideoId String    @default("")
+  privacy        String
+  title          String
+  description    String    @default("")
+  tagsJson       String    @default("[]")
+  scheduledAt    DateTime?
+  publishAt      DateTime?
+  status         String    @default("pending")
+  error          String    @default("")
+  quotaUnits     Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([clipId])
+  @@index([status, scheduledAt])
+  @@index([userId, status])
+}
+
+/// What a user has consumed. One row per charge; the unique keys make charges
+/// idempotent when a job retries.
+model UsageEvent {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "source_minutes" (amount = minutes processed) or "reel" (amount = 1).
+  kind          String
+  amount        Float
+  /// The plan the charge counted against: "free" or "pro".
+  plan          String
+  sourceVideoId String?
+  clipId        String?
+  createdAt     DateTime @default(now())
+
+  @@unique([kind, sourceVideoId])
+  @@unique([kind, clipId])
+  @@index([userId, kind, createdAt])
+}
+
+/// A reusable editing look learned from sample Shorts and brand assets.
+model Style {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  /// Used for new videos when none is picked.
+  isDefault   Boolean      @default(false)
+  /// draft | analyzing | ready | failed
+  status      String       @default("draft")
+  error       String       @default("")
+  /// StyleProfile JSON (src/lib/styles/profile.ts).
+  profileJson String       @default("{}")
+  /// What the last analysis measured or noticed, shown to the user.
+  notes       String       @default("")
+  analyzedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  assets      StyleAsset[]
+  videos      SourceVideo[]
+
+  @@index([userId, createdAt])
+}
+
+/// A file attached to a style: sample | reference | logo | overlay | font.
+model StyleAsset {
+  id          String   @id @default(cuid())
+  styleId     String
+  style       Style    @relation(fields: [styleId], references: [id], onDelete: Cascade)
+  userId      String
+  kind        String
+  key         String
+  filename    String
+  contentType String   @default("")
+  sizeBytes   Int      @default(0)
+  durationSec Float    @default(0)
+  width       Int      @default(0)
+  height      Int      @default(0)
+  /// Family name read from an uploaded font file.
+  fontFamily  String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([styleId, kind])
+}
