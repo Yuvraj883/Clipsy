@@ -136,7 +136,7 @@ const CAPABILITIES = [
   {
     icon: Palette,
     eyebrow: "Styles & brand kit",
-    title: "Teach Cleepsy your exact editing look",
+    title: "Teach Clipsy your exact editing look",
     description:
       "Upload up to 3 sample Shorts and 6 reference images. FFmpeg measures duration and cut pace automatically; with Claude configured, vision analysis infers caption styling, framing, moment brief, and title voice.",
     bullets: [
@@ -177,7 +177,7 @@ const CAPABILITIES = [
       "Keep everything on disk locally, save heavy sources and rendered Shorts directly into each creator's Google Drive, or deploy with Vercel Blob and Cloudflare R2 with automatic retention sweeps.",
     bullets: [
       "Local disk (STORAGE_DIR) for zero-cost desktop editing",
-      "User Google Drive ('Cleepsy' folder) with ranged video streaming",
+      "User Google Drive ('Clipsy' folder) with ranged video streaming",
       "Vercel Blob auto-cleanup & private Cloudflare R2 with signed links",
     ],
   },
@@ -263,12 +263,12 @@ STORAGE_DRIVER="r2" # or blob / drive`,
 
 const FAQS = [
   {
-    q: "What videos work best with Cleepsy?",
-    a: "Long-form gameplay VODs, podcasts, commentary, reactions, tech breakdowns, tutorials, and recorded livestreams. Cleepsy transcribes English, Hindi, and Hinglish (and explicitly forces Hindi script over Urdu in Whisper).",
+    q: "What videos work best with Clipsy?",
+    a: "Long-form gameplay VODs, podcasts, commentary, reactions, tech breakdowns, tutorials, and recorded livestreams. Clipsy transcribes English, Hindi, and Hinglish (and explicitly forces Hindi script over Urdu in Whisper).",
   },
   {
     q: "Can I use it without paying for AI APIs?",
-    a: "Yes. Locally, Cleepsy pairs whisper.cpp (Metal) with Ollama for zero-API-cost ranking. If Ollama or a cloud key is unavailable, it still finishes the job using a speech-density heuristic and labels the clip clearly.",
+    a: "Yes. Locally, Clipsy pairs whisper.cpp (Metal) with Ollama for zero-API-cost ranking. If Ollama or a cloud key is unavailable, it still finishes the job using a speech-density heuristic and labels the clip clearly.",
   },
   {
     q: "What counts toward the monthly minutes?",
@@ -276,10 +276,10 @@ const FAQS = [
   },
   {
     q: "Can I paste any YouTube URL?",
-    a: "No—links require confirming rights to the footage, and hosted setups restrict links to videos from your connected YouTube channel. For other videos you own or have permission to reuse, upload the file directly. Cleepsy never bypasses DRM.",
+    a: "No—links require confirming rights to the footage, and hosted setups restrict links to videos from your connected YouTube channel. For other videos you own or have permission to reuse, upload the file directly. Clipsy never bypasses DRM.",
   },
   {
-    q: "Does Cleepsy post to YouTube automatically without asking?",
+    q: "Does Clipsy post to YouTube automatically without asking?",
     a: "No. Manual review is enabled by default, new uploads default to private, and your first public upload prompts a confirmation dialog. You can also export formatted metadata directly to YouTube Studio without using API quota.",
   },
   {
@@ -402,7 +402,7 @@ function InteractiveStudioShowcase() {
               Your look, burned in. Every cut explained.
             </h2>
             <p className="mt-3 text-base text-muted-foreground">
-              Switch between Cleepsy&apos;s built-in creator presets below—the exact profiles rendered by FFmpeg and ASS subtitles—or train your own style from 3 sample Shorts and 6 reference images.
+              Switch between Clipsy&apos;s built-in creator presets below—the exact profiles rendered by FFmpeg and ASS subtitles—or train your own style from 3 sample Shorts and 6 reference images.
             </p>
           </div>
           <Link href="/styles" className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -441,8 +441,8 @@ function InteractiveStudioShowcase() {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[310px_1fr]">
           {/* 9:16 Live Frame Mockup */}
-          <div className="mx-auto w-full max-w-[310px] border border-foreground/25 bg-[#0b0d09] p-2.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)]">
-            <div className="relative aspect-[9/16] overflow-hidden border border-white/15 bg-[#121410]">
+          <div className="mx-auto w-full max-w-[310px] border border-foreground/25 bg-[#060b0a] p-2.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)]">
+            <div className="relative aspect-[9/16] overflow-hidden border border-white/15 bg-[#0b1412]">
               {layout === "blur" ? (
                 <>
                   <Image
@@ -562,7 +562,7 @@ function InteractiveStudioShowcase() {
                     Explainable ranking · real weights
                   </p>
                   <h3 className="mt-1 font-display text-lg font-semibold">
-                    Why Cleepsy kept this moment
+                    Why Clipsy kept this moment
                   </h3>
                 </div>
                 <span className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -679,21 +679,21 @@ function RunModesSection() {
             </dl>
           </div>
 
-          <div className="flex flex-col border border-foreground/20 bg-[#0b0d09] text-[#f6f8f2]">
+          <div className="flex flex-col border border-foreground/20 bg-[#060b0a] text-[#f6f8f2]">
             <div className="flex items-center justify-between border-b border-white/15 px-4 py-3">
-              <span className="font-mono text-[10.5px] font-semibold tracking-[0.1em] text-primary uppercase">
+              <span className="font-mono text-[10.5px] font-semibold tracking-[0.1em] text-[#2dd4bf] uppercase">
                 {current.commandTitle}
               </span>
               <button
                 type="button"
                 onClick={copyCommand}
-                className="inline-flex cursor-pointer items-center gap-1.5 border border-white/20 px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-white/85 uppercase transition-colors hover:border-primary hover:text-primary"
+                className="inline-flex cursor-pointer items-center gap-1.5 border border-white/20 px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-white/85 uppercase transition-colors hover:border-[#2dd4bf] hover:text-[#2dd4bf]"
               >
                 {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
-            <pre className="flex-1 overflow-x-auto p-5 font-mono text-[12.5px] leading-relaxed text-[#d9e5c6]">
+            <pre className="flex-1 overflow-x-auto p-5 font-mono text-[12.5px] leading-relaxed text-[#ccfbf1]">
               <code>{current.command}</code>
             </pre>
             <div className="border-t border-white/15 px-4 py-3 font-mono text-[10.5px] text-white/60">
@@ -757,19 +757,19 @@ export function LandingPage() {
 
       <main className="flex-1">
         {/* Full-bleed Hero */}
-        <section className="relative overflow-hidden border-b border-border bg-[#0b0d09] text-white">
+        <section className="relative overflow-hidden border-b border-border bg-[#060b0a] text-white">
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden opacity-60">
             <ShortsWall variant="login" />
           </div>
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-black/58" />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-[#0b0d09]"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-[#060b0a]"
           />
 
           <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-start px-4 py-20 md:px-8 md:py-28 lg:py-32">
-            <div className="animate-rise inline-flex items-center gap-2 border border-white/20 bg-black/65 px-3 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-primary uppercase backdrop-blur-xs">
-              <span className="size-1.5 animate-pulse-dot bg-primary" aria-hidden />
+            <div className="animate-rise inline-flex items-center gap-2 border border-white/20 bg-black/65 px-3 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[#2dd4bf] uppercase backdrop-blur-xs">
+              <span className="size-1.5 animate-pulse-dot bg-[#2dd4bf]" aria-hidden />
               Local-first · Cloud-ready AI Shorts studio
             </div>
 
@@ -1071,10 +1071,10 @@ export function LandingPage() {
         </section>
 
         {/* Closing CTA */}
-        <section className="bg-[#0b0d09] py-20 text-white md:py-24">
+        <section className="bg-[#060b0a] py-20 text-white md:py-24">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-8 px-4 md:flex-row md:items-center md:px-8">
             <div className="max-w-2xl">
-              <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
+              <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#2dd4bf] uppercase">
                 Ready to clip?
               </p>
               <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white md:text-5xl">

@@ -185,7 +185,7 @@ export function BillingPage() {
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Payments are handled by {data.paymentProvider === "payu" ? "PayU" : "Stripe"}; Cleepsy never sees your card. See the{" "}
+        Payments are handled by {data.paymentProvider === "payu" ? "PayU" : "Stripe"}; Clipsy never sees your card. See the{" "}
         <a className="underline underline-offset-2" href="/terms">Terms</a> for cancellation and refunds.
       </p>
     </div>

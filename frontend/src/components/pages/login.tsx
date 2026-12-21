@@ -77,14 +77,14 @@ export function LoginPage() {
       const body = (await response.json().catch(() => ({}))) as { error?: string }
       setError(body.error || "Sign-in failed.")
     } catch {
-      setError("Could not reach Cleepsy.")
+      setError("Could not reach Clipsy.")
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-[#0b0d09]">
+    <div className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-[#060b0a]">
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <ShortsWall variant="login" />
       </div>
@@ -103,7 +103,7 @@ export function LoginPage() {
               priority
               className="size-7 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3"
             />
-            <span className="font-display text-[17px] font-semibold tracking-tight">Cleepsy</span>
+            <span className="font-display text-[17px] font-semibold tracking-tight">Clipsy</span>
           </Link>
           <div className="flex items-center gap-4">
             <nav className="hidden items-center gap-5 font-mono text-xs tracking-[0.06em] text-white/85 uppercase sm:flex">
@@ -122,7 +122,7 @@ export function LoginPage() {
           <header className="border-b border-border px-6 py-5">
             <p className="flex items-center gap-2">
               <Image src="/logo.png" alt="" width={26} height={26} unoptimized priority className="size-[26px]" />
-              <span className="font-display text-[16px] font-semibold tracking-tight">Cleepsy</span>
+              <span className="font-display text-[16px] font-semibold tracking-tight">Clipsy</span>
             </p>
             <h1 className="mt-3 font-display text-2xl leading-tight font-bold tracking-tight">
               Log in or sign up in seconds
@@ -170,7 +170,7 @@ export function LoginPage() {
               </>
             )}
             <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
-              By continuing, you agree to Cleepsy&apos;s{" "}
+              By continuing, you agree to Clipsy&apos;s{" "}
               <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
                 Terms
               </Link>
@@ -193,7 +193,7 @@ export function LoginPage() {
       </main>
 
       <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 font-mono text-[11px] text-white/75 md:px-8">
-        <span>Cleepsy · Creator Studio</span>
+        <span>Clipsy · Creator Studio</span>
         <nav className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/pricing" className="hover:text-white">Pricing</Link>
           <Link href="/terms" className="hover:text-white">Terms</Link>

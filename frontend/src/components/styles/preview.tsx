@@ -111,7 +111,7 @@ export function StylePreview({
           />
         </>
       ) : (
-        <div className="absolute inset-0 bg-[linear-gradient(160deg,#3a4a3f_0%,#1f2a33_55%,#121417_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(160deg,#0f3a36_0%,#0f2933_55%,#091417_100%)]" />
       )}
 
       {overlay ? (

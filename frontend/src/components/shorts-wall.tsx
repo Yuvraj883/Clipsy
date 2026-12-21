@@ -158,7 +158,7 @@ function ReelCard({
 }) {
   return (
     <div
-      className={`relative ${ratioClass} overflow-hidden border border-white/15 bg-[#121410] shadow-sm transition-all duration-300 ease-out select-none ${
+      className={`relative ${ratioClass} overflow-hidden border border-white/15 bg-[#091412] shadow-sm transition-all duration-300 ease-out select-none ${
         fading ? "scale-90 opacity-0 blur-[2px]" : "scale-100 opacity-100 blur-0"
       }`}
     >
@@ -175,7 +175,7 @@ function ReelCard({
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/55"
       />
       <div className="relative z-10 flex items-center justify-between gap-1 p-1.5">
-        <span className="truncate bg-black/75 px-1 py-0.5 font-mono text-[7.5px] font-bold tracking-[0.05em] text-[#a6f805] uppercase backdrop-blur-xs">
+        <span className="truncate bg-black/75 px-1 py-0.5 font-mono text-[7.5px] font-bold tracking-[0.05em] text-[#2dd4bf] uppercase backdrop-blur-xs">
           {tile.tag}
         </span>
         <span className="shrink-0 bg-black/75 px-1 py-0.5 font-mono text-[7.5px] text-white tabular-nums">

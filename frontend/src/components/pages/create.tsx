@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-const PERMISSION = "I own this video or have permission to reuse it. Cleepsy will not try to bypass DRM or access controls."
+const PERMISSION = "I own this video or have permission to reuse it. Clipsy will not try to bypass DRM or access controls."
 
 type Job = { id: string; status: string; progress: number; message: string; error: string; type: string; sourceVideoId?: string | null }
 
@@ -134,7 +134,7 @@ export function CreatePage() {
           Create clips
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Paste a YouTube link you are allowed to reuse, or choose a file already on your device. Cleepsy will not try to get around a private, age-gated, or protected video.
+          Paste a YouTube link you are allowed to reuse, or choose a file already on your device. Clipsy will not try to get around a private, age-gated, or protected video.
         </p>
       </header>
       <section className="flex flex-wrap items-center gap-x-4 gap-y-2 border border-border bg-card px-4 py-3">
@@ -157,7 +157,7 @@ export function CreatePage() {
         </select>
         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {styles.find((style) => style.id === styleId)?.summary ||
-            (styles.length === 0 ? "Teach Cleepsy your look from Shorts you've made." : "Clip length, captions and branding come from the style.")}
+            (styles.length === 0 ? "Teach Clipsy your look from Shorts you've made." : "Clip length, captions and branding come from the style.")}
         </p>
         <Link href="/styles" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
           {styles.length === 0 ? "Create a style" : "Manage styles"}

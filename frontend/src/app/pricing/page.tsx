@@ -17,7 +17,7 @@ const plans: { name: string; price: string; cadence: string; blurb: string; cta:
     name: "Free",
     price: "$0",
     cadence: "forever",
-    blurb: "See what Cleepsy finds in your footage.",
+    blurb: "See what Clipsy finds in your footage.",
     cta: "Make your first reel",
     href: "/create",
     features: [

@@ -6,7 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cleepsy",
+  title: "Clipsy",
   description: "Local studio for gameplay highlights and YouTube Shorts.",
 };
 

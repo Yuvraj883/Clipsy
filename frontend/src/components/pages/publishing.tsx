@@ -556,7 +556,7 @@ export function PublishingPage() {
           <DialogHeader>
             <DialogTitle>Publish this Short publicly?</DialogTitle>
             <DialogDescription>
-              This is the first public upload from Cleepsy. It will be visible to anyone if YouTube accepts a public privacy status. Unverified apps are often forced to stay private.
+              This is the first public upload from Clipsy. It will be visible to anyone if YouTube accepts a public privacy status. Unverified apps are often forced to stay private.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

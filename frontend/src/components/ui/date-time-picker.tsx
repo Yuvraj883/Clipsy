@@ -5,7 +5,7 @@ import { CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
 import { useMemo, useState } from "react"
 
 /**
- * Date and time picker in the app's own style (sharp, flat, lime), replacing
+ * Date and time picker in the app's own style (sharp, flat, emerald/teal), replacing
  * the browser's native datetime-local popup, which can't be themed.
  * value / onChange use the same "YYYY-MM-DDTHH:mm" local format as datetime-local.
  */
