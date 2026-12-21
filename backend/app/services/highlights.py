@@ -133,7 +133,7 @@ def snap_bounds(start: float, end: float, segments: list[dict[str, Any]], video_
 
 
 def _extract_json_array(raw: str) -> list[dict[str, Any]]:
-    text = raw.strip()
+    text = re.sub(r"<think>[\s\S]*?</think>", "", raw or "", flags=re.IGNORECASE).strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text)
         text = re.sub(r"\s*```$", "", text)

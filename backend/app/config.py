@@ -69,6 +69,10 @@ class Settings:
 
         self.ai_provider: str = os.getenv("AI_PROVIDER", "").strip().lower()
         self.ai_model: str = os.getenv("AI_MODEL", "").strip()
+        self.groq_api_key: str = os.getenv("GROQ_API_KEY", "").strip()
+        self.groq_base_url: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+        self.groq_whisper_model: str = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3").strip() or "whisper-large-v3"
+        self.whisper_provider: str = os.getenv("WHISPER_PROVIDER", "auto").strip().lower()
         self.nvidia_api_key: str = os.getenv("NVIDIA_API_KEY", "").strip()
         self.nvidia_base_url: str = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
         self.anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "").strip()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from typing import Protocol
 
@@ -9,6 +10,9 @@ from app.config import get_config
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514"
 DEFAULT_NVIDIA_MODEL = "moonshotai/kimi-k3.1-pro"
+DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
+
+_THINK_TAG_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
 
 
 class JsonModel(Protocol):
@@ -17,20 +21,31 @@ class JsonModel(Protocol):
     def complete(self, prompt: str) -> str: ...
 
 
+def strip_thinking_tags(text: str) -> str:
+    return _THINK_TAG_RE.sub("", text or "").strip()
+
+
 def ai_provider() -> str:
     cfg = get_config()
+    if cfg.ai_provider == "groq":
+        return "groq"
     if cfg.ai_provider == "claude":
         return "claude"
     if cfg.ai_provider == "nvidia":
         return "nvidia"
-    if not cfg.ai_provider and cfg.nvidia_api_key:
-        return "nvidia"
+    if not cfg.ai_provider:
+        if cfg.groq_api_key:
+            return "groq"
+        if cfg.nvidia_api_key:
+            return "nvidia"
     return "ollama"
 
 
 def ai_model_name(ollama_model_name: str = "") -> str:
     cfg = get_config()
     provider = ai_provider()
+    if provider == "groq":
+        return cfg.ai_model or DEFAULT_GROQ_MODEL
     if provider == "claude":
         return cfg.ai_model or DEFAULT_CLAUDE_MODEL
     if provider == "nvidia":
@@ -53,39 +68,59 @@ class OllamaModel:
             return str(resp.json().get("response") or "")
 
 
-class NvidiaModel:
-    def __init__(self, api_key: str, model: str, base_url: str) -> None:
+class OpenAICompatModel:
+    """Shared client for OpenAI-compatible chat completion APIs (Groq, NVIDIA NIM, etc.)."""
+
+    def __init__(self, api_key: str, model: str, base_url: str, label: str = "OpenAI-compat", json_mode: bool = False) -> None:
         self.api_key = api_key
         self.name = model
         self.base_url = base_url.rstrip("/")
+        self.label = label
+        self.json_mode = json_mode
 
     def complete(self, prompt: str) -> str:
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
-        payload = {
+        payload: dict[str, object] = {
             "model": self.name,
             "messages": [
-                {"role": "system", "content": "Return valid JSON only. No markdown fences."},
+                {"role": "system", "content": "Return valid JSON only. No markdown fences or commentary."},
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.2,
             "max_tokens": 4096,
         }
+        if self.json_mode:
+            payload["response_format"] = {"type": "json_object"}
+
         last_err: Exception | None = None
         for attempt in range(3):
             try:
                 with httpx.Client(timeout=120.0) as client:
                     resp = client.post(f"{self.base_url}/chat/completions", headers=headers, json=payload)
+                    if resp.status_code == 400 and "response_format" in payload:
+                        payload.pop("response_format", None)
+                        continue
                     if resp.status_code in (429, 503):
                         time.sleep(2.0 * (attempt + 1))
-                        last_err = RuntimeError(f"NVIDIA NIM returned {resp.status_code}")
+                        last_err = RuntimeError(f"{self.label} returned {resp.status_code}")
                         continue
                     resp.raise_for_status()
                     data = resp.json()
-                    return str(data["choices"][0]["message"]["content"] or "")
+                    return strip_thinking_tags(str(data["choices"][0]["message"]["content"] or ""))
             except Exception as exc:
                 last_err = exc
                 time.sleep(1.5 * (attempt + 1))
-        raise RuntimeError(f"NVIDIA NIM request failed: {last_err}")
+        raise RuntimeError(f"{self.label} request failed: {last_err}")
+
+
+class GroqModel(OpenAICompatModel):
+    def __init__(self, api_key: str, model: str, base_url: str) -> None:
+        super().__init__(api_key=api_key, model=model, base_url=base_url, label="Groq", json_mode=True)
+
+
+class NvidiaModel(OpenAICompatModel):
+    def __init__(self, api_key: str, model: str, base_url: str) -> None:
+        super().__init__(api_key=api_key, model=model, base_url=base_url, label="NVIDIA NIM", json_mode=False)
 
 
 class ClaudeModel:
@@ -118,6 +153,10 @@ def list_ollama_models(base_url: str | None = None) -> list[str]:
 def resolve_ranking_model(ollama_base_url: str, ollama_model_name: str) -> JsonModel | None:
     cfg = get_config()
     provider = ai_provider()
+    if provider == "groq":
+        if not cfg.groq_api_key:
+            return None
+        return GroqModel(cfg.groq_api_key, ai_model_name(), cfg.groq_base_url)
     if provider == "claude":
         if not cfg.anthropic_api_key:
             return None
@@ -137,7 +176,9 @@ def server_ai_summary(ollama_model_name: str = "") -> dict[str, object]:
     cfg = get_config()
     provider = ai_provider()
     configured = (
-        bool(cfg.nvidia_api_key)
+        bool(cfg.groq_api_key)
+        if provider == "groq"
+        else bool(cfg.nvidia_api_key)
         if provider == "nvidia"
         else bool(cfg.anthropic_api_key)
         if provider == "claude"
@@ -148,4 +189,3 @@ def server_ai_summary(ollama_model_name: str = "") -> dict[str, object]:
         "model": ai_model_name(ollama_model_name),
         "configured": configured,
     }
-
